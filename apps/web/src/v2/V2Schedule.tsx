@@ -120,7 +120,7 @@ export function V2Schedule({ cursor, onCursorChange, capacity: initialCapacity, 
   const [cetTick, setCetTick] = useState(() => readCet());
   const month = useScheduleMonth({ year, monthIndex, selfId: memberId, t });
   const capacity = month.context?.capacity ?? initialCapacity;
-  const { editByButton, allowOverwrite, allowActAs, lockFillQueue, countTables, mergeAdjacentSlots, deadTimeIntervals, filterLimits } = useScheduleRules({ kindsRef, setLimits, t, context: month.context });
+  const { editByButton, allowOverwrite, allowActAs, lockFillQueue, countTables, mergeAdjacentSlots, showSlotHistory, deadTimeIntervals, filterLimits } = useScheduleRules({ kindsRef, setLimits, t, context: month.context });
   const brush = useScheduleBrush({
     memberId, mayActAs: canActAs || allowActAs, editByButton, canEdit, limitMarks,
   });
@@ -530,6 +530,7 @@ export function V2Schedule({ cursor, onCursorChange, capacity: initialCapacity, 
               showTables={countTables && !hideTables}
               countTables={countTables}
               mergeAdjacentSlots={mergeAdjacentSlots}
+              showSlotHistory={showSlotHistory}
               dimPast={dimPast}
               hidePastDays={hidePastDays}
               displayRange={displayRange}

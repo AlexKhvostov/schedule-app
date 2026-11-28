@@ -36,6 +36,7 @@ import {
   saveCountTables,
   saveEditByButton,
   saveMergeAdjacentSlots,
+  saveShowSlotHistory,
   saveOverwriteMarks,
   saveScheduleFilterLimits,
   subscribeScheduleSettings,
@@ -113,6 +114,8 @@ export function V2Admin({ capacity, isRoot, section = "people", variant, onVaria
   const [editByButtonSaving, setEditByButtonSaving] = useState(false);
   const [mergeAdjacentSlots, setMergeAdjacentSlots] = useState(false);
   const [mergeAdjacentSlotsSaving, setMergeAdjacentSlotsSaving] = useState(false);
+  const [showSlotHistory, setShowSlotHistory] = useState(true);
+  const [slotHistorySaving, setSlotHistorySaving] = useState(false);
   const [filterLimits, setFilterLimits] = useState<ScheduleFilterLimits>({
     nitro: [...LIMIT_OPTIONS],
     regular: [...LIMIT_OPTIONS],
@@ -178,6 +181,7 @@ export function V2Admin({ capacity, isRoot, section = "people", variant, onVaria
         setCountTables(next.countTables);
         setEditByButton(next.editByButton);
         setMergeAdjacentSlots(next.mergeAdjacentSlots);
+        setShowSlotHistory(next.showSlotHistory);
         const filters = filterDraftRef.current;
         const hasDraft = filters.draft.nitro.join("|") !== filters.baseline.nitro.join("|")
           || filters.draft.regular.join("|") !== filters.baseline.regular.join("|");
@@ -471,6 +475,38 @@ export function V2Admin({ capacity, isRoot, section = "people", variant, onVaria
               <small>{t("admin.control.mergeAdjacentHint")}</small>
             </span>
             <span className={`v2-settings-switch${mergeAdjacentSlots ? " is-on" : ""}`} aria-hidden />
+          </button>
+          <button
+            type="button"
+            className={`v2-settings-row${showSlotHistory ? " is-on" : ""}`}
+            aria-label={t("admin.control.showHistory")}
+            aria-pressed={showSlotHistory}
+            disabled={slotHistorySaving}
+            title={t("admin.control.showHistoryHint")}
+            onClick={() => {
+              const next = !showSlotHistory;
+              setShowSlotHistory(next);
+              setSlotHistorySaving(true);
+              void (async () => {
+                try {
+                  const result = await saveShowSlotHistory(next);
+                  if (result.error) throw new Error(result.error);
+                  showV2Toast("ok", t("admin.saved"));
+                } catch {
+                  setShowSlotHistory(!next);
+                  showV2Toast("err", t("admin.people.saveErr"));
+                } finally {
+                  setSlotHistorySaving(false);
+                }
+              })();
+            }}
+          >
+            <span className="v2-settings-ico"><i className="fa-solid fa-clock-rotate-left" /></span>
+            <span className="v2-settings-copy">
+              <b>{t("admin.control.showHistory")}</b>
+              <small>{t("admin.control.showHistoryHint")}</small>
+            </span>
+            <span className={`v2-settings-switch${showSlotHistory ? " is-on" : ""}`} aria-hidden />
           </button>
         </div>
       </section>

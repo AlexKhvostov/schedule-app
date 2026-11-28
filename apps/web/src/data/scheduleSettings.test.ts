@@ -5,6 +5,7 @@ import {
   loadScheduleSettings,
   normalizeScheduleFilterLimits,
   saveCountTables,
+  saveShowSlotHistory,
   saveScheduleFilterLimits,
   subscribeScheduleSettings,
   toggleScheduleFilterLimit,
@@ -51,6 +52,12 @@ describe("schedule filter limit normalization", () => {
 });
 
 describe("schedule settings adapter", () => {
+  it("keeps slot history visible for old rows and reads an explicit opt-out", () => {
+    expect(clubGridSettingsFromRow(null).showSlotHistory).toBe(true);
+    expect(clubGridSettingsFromRow({}).showSlotHistory).toBe(true);
+    expect(clubGridSettingsFromRow({ show_slot_history: true }).showSlotHistory).toBe(true);
+    expect(clubGridSettingsFromRow({ show_slot_history: false }).showSlotHistory).toBe(false);
+  });
   it("keeps adjacent-slot merging off for old or missing rows", () => {
     expect(clubGridSettingsFromRow(null).mergeAdjacentSlots).toBe(false);
     expect(clubGridSettingsFromRow({}).mergeAdjacentSlots).toBe(false);
@@ -81,6 +88,19 @@ describe("schedule filter limit selection", () => {
 });
 
 describe("demo schedule settings", () => {
+  it("persists history visibility, preserves other flags and notifies subscribers", async () => {
+    demoStorage();
+    const changed = vi.fn();
+    const off = subscribeScheduleSettings(changed);
+    await saveCountTables(true);
+    expect((await loadScheduleSettings()).showSlotHistory).toBe(true);
+    await saveShowSlotHistory(false);
+    expect(await loadScheduleSettings()).toMatchObject({ showSlotHistory: false, countTables: true });
+    await saveShowSlotHistory(true);
+    expect(await loadScheduleSettings()).toMatchObject({ showSlotHistory: true, countTables: true });
+    expect(changed).toHaveBeenCalledTimes(3);
+    off();
+  });
   it("persists the tables flag and notifies same-page subscribers", async () => {
     demoStorage();
     const changed = vi.fn();

@@ -21,6 +21,7 @@ export type OptFieldProps = {
   showTables: boolean;
   countTables?: boolean;
   mergeAdjacentSlots?: boolean;
+  showSlotHistory?: boolean;
   dimPast: boolean;
   hidePastDays?: boolean;
   displayRange?: DisplayRange;

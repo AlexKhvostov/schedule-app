@@ -27,6 +27,7 @@ export function useScheduleRules({ kindsRef, setLimits, t, context }: {
   const [countTables, setCountTables] = useState(false);
 
   const [mergeAdjacentSlots, setMergeAdjacentSlots] = useState(false);
+  const [showSlotHistory, setShowSlotHistory] = useState(true);
 
   const [deadTimeIntervals, setDeadTimeIntervals] = useState<DeadTimeInterval[] | null>(null);
 
@@ -46,6 +47,7 @@ export function useScheduleRules({ kindsRef, setLimits, t, context }: {
         setLockFillQueue(Boolean(next.lockFillQueue));
         setCountTables(next.countTables);
         setMergeAdjacentSlots(next.mergeAdjacentSlots);
+        setShowSlotHistory(next.showSlotHistory);
         setEditByButton(next.editByButton);
         setFilterLimits(next.filterLimits);
         setLimits((current) => {
@@ -89,5 +91,5 @@ export function useScheduleRules({ kindsRef, setLimits, t, context }: {
   }, [context, t]);
 
   if (context) return { ...context.settings, deadTimeIntervals: context.deadTimeIntervals, allowOverwrite: context.settings.allowOverwriteMarks };
-  return { editByButton, allowOverwrite, allowActAs, lockFillQueue, countTables, mergeAdjacentSlots, deadTimeIntervals, filterLimits };
+  return { editByButton, allowOverwrite, allowActAs, lockFillQueue, countTables, mergeAdjacentSlots, showSlotHistory, deadTimeIntervals, filterLimits };
 }

@@ -33,6 +33,7 @@ export function OptTip({
   grids,
   capacity,
   showTip,
+  showSlotHistory = true,
   countTables = false,
   players = [],
   waitRef,
@@ -43,6 +44,7 @@ export function OptTip({
   grids: MonthGridStore;
   capacity: VariantCapacityMap;
   showTip: boolean;
+  showSlotHistory?: boolean;
   countTables?: boolean;
   players?: SchedulePlayer[];
   waitRef: MutableRefObject<TipApi>;
@@ -55,6 +57,9 @@ export function OptTip({
   const nodeRef = useRef<HTMLDivElement>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [history, setHistory] = useState<{ target: SlotHistoryTarget; mark: Mark | null; cell: HTMLElement } | null>(null);
+  useEffect(() => {
+    if (!showSlotHistory) setHistory(null);
+  }, [showSlotHistory]);
   const keepOpen = useCallback(() => {
     if (closeTimer.current !== null) clearTimeout(closeTimer.current);
     closeTimer.current = null;
@@ -126,9 +131,9 @@ export function OptTip({
     node.style.left = `${Math.round(left)}px`;
     node.style.top = `${Math.round(top)}px`;
     if (hover?.focusHistory) node.querySelector<HTMLButtonElement>("button")?.focus();
-  }, [hover]);
+  }, [hover, showSlotHistory]);
 
-  if (history) return createPortal(<SlotHistoryDialog target={history.target} mark={history.mark} returnFocus={history.cell} onClose={() => setHistory(null)} />, document.body);
+  if (history && showSlotHistory) return createPortal(<SlotHistoryDialog target={history.target} mark={history.mark} returnFocus={history.cell} onClose={() => setHistory(null)} />, document.body);
   if (!hover) return null;
   const hoursCaps = hoursOf(capacity[hover.variant], hover.limit, hover.day, weekdayOf(year, monthIndex, hover.day));
   const locked = !levelAllowed(hover.half, hover.level, hoursCaps);
@@ -217,11 +222,11 @@ export function OptTip({
           <strong>{t("v2.tip.empty")}</strong>
         </div>
       )}
-      <div className="v2-opt-tip-actions"><button type="button" onClick={() => {
+      {showSlotHistory && <div className="v2-opt-tip-actions"><button type="button" onClick={() => {
         const target: SlotHistoryTarget = { date: `${year}-${String(monthIndex + 1).padStart(2, "0")}-${String(hover.day).padStart(2, "0")}`, half: hover.half, level: hover.level, variant: hover.variant, limit: hover.limit };
         setHistory({ target, mark: displayMark, cell: hover.cell });
         hide();
-      }}><i className="fa-solid fa-clock-rotate-left" aria-hidden />{t("slotHistory.open")}</button></div>
+      }}><i className="fa-solid fa-clock-rotate-left" aria-hidden />{t("slotHistory.open")}</button></div>}
     </div>,
     document.body,
   );

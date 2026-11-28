@@ -1,5 +1,9 @@
 # База данных
 
+## Настройка видимости истории — 28 ноября 2026
+
+[Миграция show_slot_history](../supabase/migrations/20261128172052_show_slot_history.sql) добавляет schedule_settings.show_slot_history boolean NOT NULL DEFAULT true и точечный UPDATE для authenticated. Прежние RLS schedule_settings_update и триггер schedule_settings_stamp проверяют schedule.manage. Явный allowlist load_schedule_configuration дополнен одним полем, остальные поля и guard сохранены. Существующий app_config_changed обновляет версию и Broadcast при записи. slot_history и запись occupancy_events не меняются. Контракт slot_history.sql проверяет default/grants, запрет записи обычному читателю, запись управляющего и получение флага через общий пакет. Пока локальная подготовка; состояние выпуска — в [отчёте](../memory/tasks/2026-11-28-slot-history-visibility.md).
+
 ## 28 ноября 2026 — зашифрованная копия API-ключа (локально)
 
 Исправление по настоящему CI: Vault принадлежит supabase_admin. Миграция не меняет внутренние ACL расширения; она проверяет отсутствие USAGE у anon/authenticated и останавливается при нарушении. Прямые обращения браузерных ролей к Vault и Root create/reveal проверяются SQL-контрактом на настоящем расширении.

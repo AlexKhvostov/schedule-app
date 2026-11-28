@@ -20,6 +20,29 @@ begin
   perform set_config('request.jwt.claim.sub',uid::text,true);
   perform set_config('request.jwt.claims',jsonb_build_object('sub',uid,'role','authenticated')::text,true);
   if public.is_staff() then raise exception 'viewer must be an ordinary schedule reader'; end if;
+  -- Presentation is shared configuration, writable only by schedule managers.
+  if not (select show_slot_history from public.schedule_settings where id)
+    or not has_column_privilege('authenticated','public.schedule_settings','show_slot_history','UPDATE')
+    or has_column_privilege('anon','public.schedule_settings','show_slot_history','UPDATE') then
+    raise exception 'history visibility default or column grants broken';
+  end if;
+  execute 'set local role authenticated';
+  begin
+    update public.schedule_settings set show_slot_history=false where id;
+    if found then raise exception 'ordinary reader changed history visibility'; end if;
+  exception when insufficient_privilege then null; end;
+  execute 'reset role';
+  insert into discord_role_permissions(role_id,permission_code) values('history-test-role','schedule.manage');
+  execute 'set local role authenticated';
+  update public.schedule_settings set show_slot_history=false where id;
+  if not found or (public.load_schedule_configuration()->'settings'->>'show_slot_history')::boolean is distinct from false then
+    raise exception 'manager cannot save/broadcast history visibility';
+  end if;
+  -- Hiding the button does not remove access to the stored archive.
+  perform public.slot_history('2098-01-01',18,0,'nitro','50');
+  update public.schedule_settings set show_slot_history=true where id;
+  execute 'reset role';
+  delete from discord_role_permissions where role_id='history-test-role' and permission_code='schedule.manage';
   select k.id into kind from schedule_kinds k join rooms r on r.id=k.room_id where r.slug='winamax' and k.variant_id='nitro' and k.limit_id='50';
   select k.id into other_kind from schedule_kinds k join rooms r on r.id=k.room_id where r.slug='winamax' and k.variant_id='regular' and k.limit_id='50';
   insert into occupancy_events(at,action,member_id,actor_id,kind_id,slot_date,half,level,tables)

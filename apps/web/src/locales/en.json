@@ -1142,6 +1142,8 @@
       "tablesHint": "When on, the player chooses a saved table preset and the count is stored on each new mark. Off means tables are unused.",
       "editByButton": "Always edit on desktop",
       "editByButtonHint": "On: desktop users place marks immediately. Off: they press the pencil first. On phones, editing is always enabled separately after zooming in.",
+      "showHistory": "Show slot history",
+      "showHistoryHint": "Show the History button in slot tooltips for everyone. Events continue to be recorded when hidden.",
       "mergeAdjacent": "Merge adjacent slots for the same player",
       "mergeAdjacentHint": "Matching adjacent half-hours appear as one block. Stored slots and hour totals stay unchanged."
     },

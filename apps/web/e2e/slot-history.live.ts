@@ -1,6 +1,65 @@
 import { expect, test } from "@playwright/test";
 import { fixture } from "./scheduleLiveFixture";
 
+test("a remote visibility change closes history and hides its action without extra reads", async ({ page }) => {
+  const state = await fixture(page);
+  let reads = 0;
+  await page.route("**/rpc/slot_history", route => { reads++; return route.fulfill({ json: { rows: [], has_more: false } }); });
+  const slot = page.locator('.v2-opt-block[data-row="7"] [data-slot][data-variant="nitro"][data-limit="50"][data-half="18"][data-level="0"]');
+  const button = page.locator(".v2-opt-tip").getByRole("button", { name: "История", exact: true });
+  const dialog = page.getByRole("dialog", { name: "История слота", exact: true });
+  await slot.click({ button: "right" });
+  await button.click();
+  await expect(dialog).toContainText("Нет записей за доступный период");
+  expect(reads).toBe(1);
+  state.configuration.settings.show_slot_history = false;
+  state.configuration.revision = "1"; state.revisions.config = "1";
+  state.network.broadcast("config");
+  await expect(dialog).toBeHidden();
+  await expect(slot).toBeFocused();
+  await slot.click({ button: "right" });
+  await expect(page.locator(".v2-opt-tip")).toBeVisible();
+  await expect(button).toHaveCount(0);
+  expect(reads).toBe(1);
+  state.configuration.settings.show_slot_history = true;
+  state.configuration.revision = "2"; state.revisions.config = "2";
+  state.network.broadcast("config");
+  await expect.poll(() => state.counts().configurationReads).toBeGreaterThanOrEqual(3);
+  await expect(dialog).toBeHidden();
+  await slot.click({ button: "right" });
+  await expect(button).toBeVisible();
+  await button.click();
+  await expect(dialog).toBeVisible();
+  expect(reads).toBe(2);
+});
+
+test("the history control rolls back a failed save and persists a successful single-column write", async ({ page }) => {
+  const state = await fixture(page, true, true);
+  let fail = true;
+  const writes: unknown[] = [];
+  await page.route("**/schedule_settings?**", async route => {
+    if (route.request().method() !== "PATCH") return route.fallback();
+    const value = route.request().postDataJSON(); writes.push(value);
+    if (fail) return route.fulfill({ status: 403, json: { message: "save denied" } });
+    state.configuration.settings.show_slot_history = value.show_slot_history;
+    return route.fulfill({ status: 204, body: "" });
+  });
+  await page.goto("/#admin-schedule");
+  const toggle = page.getByRole("button", { name: "Показывать историю", exact: true });
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await expect(toggle).toBeEnabled();
+  expect(writes).toEqual([{ show_slot_history: false }]);
+  fail = false;
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await expect(toggle).toBeEnabled();
+  await page.reload();
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  expect(writes).toEqual([{ show_slot_history: false }, { show_slot_history: false }]);
+});
+
 test("history loads only when opened, uses exact coordinates, retries and paginates", async ({ page }) => {
   await fixture(page);
   const requests: Record<string, unknown>[] = [];

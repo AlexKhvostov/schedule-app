@@ -15,6 +15,7 @@ export type ClubGridSettings = {
   countTables: boolean;
   editByButton: boolean;
   mergeAdjacentSlots: boolean;
+  showSlotHistory: boolean;
   filterLimits: ScheduleFilterLimits;
 };
 
@@ -25,6 +26,7 @@ const EMPTY: ClubGridSettings = {
   countTables: false,
   editByButton: true,
   mergeAdjacentSlots: false,
+  showSlotHistory: true,
   filterLimits: { nitro: [...LIMIT_OPTIONS], regular: [...LIMIT_OPTIONS] },
 };
 
@@ -53,6 +55,7 @@ function loadDemoScheduleSettings() {
       countTables: Boolean(stored.countTables),
       editByButton: stored.editByButton !== false,
       mergeAdjacentSlots: Boolean(stored.mergeAdjacentSlots),
+      showSlotHistory: stored.showSlotHistory !== false,
       filterLimits: {
         nitro: normalizeScheduleFilterLimits(stored.filterLimits?.nitro),
         regular: normalizeScheduleFilterLimits(stored.filterLimits?.regular),
@@ -76,6 +79,7 @@ type ScheduleSettingsRow = {
   count_tables?: unknown;
   edit_by_button?: unknown;
   merge_adjacent_slots?: unknown;
+  show_slot_history?: unknown;
   filter_limits_nitro?: unknown;
   filter_limits_regular?: unknown;
 } | null | undefined;
@@ -88,6 +92,7 @@ export function clubGridSettingsFromRow(data: ScheduleSettingsRow): ClubGridSett
     countTables: Boolean(data?.count_tables),
     editByButton: data?.edit_by_button !== false,
     mergeAdjacentSlots: Boolean(data?.merge_adjacent_slots),
+    showSlotHistory: data?.show_slot_history !== false,
     filterLimits: {
       nitro: normalizeScheduleFilterLimits(data?.filter_limits_nitro),
       regular: normalizeScheduleFilterLimits(data?.filter_limits_regular),
@@ -180,8 +185,12 @@ export async function saveMergeAdjacentSlots(value: boolean) {
   return saveScheduleFlag("merge_adjacent_slots", value);
 }
 
+export async function saveShowSlotHistory(value: boolean) {
+  return saveScheduleFlag("show_slot_history", value);
+}
+
 async function saveScheduleFlag(
-  column: "allow_overwrite_marks" | "allow_act_as" | "lock_fill_queue" | "count_tables" | "edit_by_button" | "merge_adjacent_slots",
+  column: "allow_overwrite_marks" | "allow_act_as" | "lock_fill_queue" | "count_tables" | "edit_by_button" | "merge_adjacent_slots" | "show_slot_history",
   value: boolean,
 ) {
   if (isDevSandboxEnabled()) {
@@ -193,6 +202,7 @@ async function saveScheduleFlag(
       count_tables: "countTables",
       edit_by_button: "editByButton",
       merge_adjacent_slots: "mergeAdjacentSlots",
+      show_slot_history: "showSlotHistory",
     } as const;
     saveDemoScheduleSettings({ ...current, [keys[column]]: value });
     return { error: undefined };

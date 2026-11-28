@@ -33,6 +33,7 @@ export const OptField = memo(function OptField({
   displayRange = "month",
   workHours = DEFAULT_WORK_HOURS,
   showTip,
+  showSlotHistory = true,
   canEdit,
   onEditBlocked,
   quietEdit,
@@ -267,6 +268,7 @@ export const OptField = memo(function OptField({
         grids={grids}
         capacity={capacity}
         showTip={showTip}
+        showSlotHistory={showSlotHistory}
         countTables={countTables}
         players={players}
         waitRef={tipApi}
