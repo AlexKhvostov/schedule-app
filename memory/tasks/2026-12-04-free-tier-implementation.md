@@ -47,7 +47,7 @@
 ## Файлы и пакет выпуска
 
 - Winamax: локальный коммит **62933c6**, базовый опубликованный **2b73603**; 9 файлов приложения/тестов/инструкции. Репозиторий D:/_P_R_O_J_E_C_T/winamax_expresso.
-- RedParty: [миграция](../../supabase/migrations/20261204152455_free_tier_discord_writes.sql), [SQL-контракт](../../supabase/tests/free_tier_discord.sql), [выборочные логи](../../supabase/functions/external-api/core/logging.ts), [тест логов](../../supabase/functions/external-api/tests/logging.test.ts), CI и тематические документы. Базовый опубликованный коммит **fc8a6d3**.
+- RedParty: [миграция](../../supabase/migrations/20261204202030_free_tier_discord_writes.sql), [SQL-контракт](../../supabase/tests/free_tier_discord.sql), [выборочные логи](../../supabase/functions/external-api/core/logging.ts), [тест логов](../../supabase/functions/external-api/tests/logging.test.ts), CI и тематические документы. Базовый опубликованный коммит **fc8a6d3**.
 - Чужие незавершённые изменения не включаются. В уже изменённых документах в индекс добавлены только новые разделы этой задачи.
 - Обновлены docs/current-state.md, database.md, decisions.md, discord-now.md, operations.md, work-log.md, external-api/README.md и Winamax service/PILOT.md. Память обоих проектов и центральная краткая запись обновлены.
 
@@ -56,3 +56,5 @@
 Сравнить за 24–48 часов Pooler Egress, Ingestion, вызовы/строки, ожидания блокировок, CPU и swap. Цели следующего цикла: около 130 MB/сутки Egress и 25 MB/сутки Ingestion; это целевые значения, не обещание результата. Дорогие сканы журналов не требуются.
 
 Render $7, перенос исполнителя, тарифы, удаление финансовой истории и перезапуск PostgreSQL не входят в этот выпуск. Откат: прежний код приложений; для базы отдельно восстановить прежнюю функцию полной сверки и расписание */5, без удаления данных. Применены навыки Supabase, Postgres best practices и session-memory.
+
+04.12.2026 23:21 Europe/Minsk: опубликованы RedParty720ca32/a03d781/c3e20b2; полный серверный CI47416343907 успешен. Миграция20261204202030 применена; исходное имя20261204152455 приведено к истории Supabase без изменения SQL. external-api version4 ACTIVE с прежними параметрами. SQL ACL/условные записи/cron подтверждены; v1/v2 без ключа401. Выдача с ключом проверена в изолированном live CI, новые рабочие ключи не создавались. Web CI ещё выполняется. Winamax не публиковался. Прежние определения для отката: D:/Codex/tmp/redparty-release-20261204/previous-definitions.json.
