@@ -83,6 +83,7 @@ for (const theme of ["dark", "light"] as const) {
       await page.setViewportSize({ width, height: 844 });
       // Trial clicks check actual hit targets, including overlap with the clock and account controls.
       await page.getByRole("button", { name: "Dashboard", exact: true }).click({ trial: true });
+      await page.getByRole("link", { name: "Бот Red Party — откроется в новой вкладке" }).click({ trial: true });
       await expect.poll(() => page.locator(".v2-top").evaluate((header) => {
         const [start, clock, end] = Array.from(header.children).map((node) => node.getBoundingClientRect());
         return start.right <= clock.left && clock.right <= end.left;

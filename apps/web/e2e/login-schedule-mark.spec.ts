@@ -159,7 +159,7 @@ test("cabinet game limits block new marks but keep old shifts in the schedule", 
   await expect(target).not.toHaveClass(/is-on/);
 
   await page.getByRole("button", { name: "Игроки", exact: true }).click();
-  const players = page.locator(".v2-float", { has: page.getByRole("heading", { name: "Игроки месяца" }) });
+  const players = page.locator(".v2-float", { has: page.getByRole("heading", { name: "Список игроков" }) });
   await expect(players.locator('.v2-people-row[data-member="RP-415"] .v2-people-rank > b')).toHaveText(/\d+/);
 
   await players.locator(".v2-modal-close").click();
@@ -1301,7 +1301,7 @@ test("active members can move the Online panel and keep using the schedule", asy
   await page.mouse.up();
   await expect.poll(async () => (await dialog.boundingBox())!.x).toBeGreaterThan(before.x);
   await page.getByRole("button", { name: "Игроки", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Игроки месяца" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Список игроков" })).toBeVisible();
   await expect(dialog).toBeVisible();
   await dialog.getByRole("button", { name: "close" }).click();
   await expect(dialog).toHaveCount(0);

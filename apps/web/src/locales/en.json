@@ -221,6 +221,8 @@
     "close": "Dismiss access error message"
   },
   "nav": {
+    "bot": "Bot",
+    "botHint": "Red Party bot — opens in a new tab",
     "logs": "Logs",
     "logsHint": "Activity and log cleanup",
     "dashboard": "Dashboard",
@@ -759,7 +761,7 @@
     "levelLocked": "Level 2 is night only · 22:00–06:00 CET",
     "players": "Players",
     "playersResize": "Change player list width and height",
-    "playersTitle": "Players this month",
+    "playersTitle": "Player list",
     "rosterCoreOnlyHint": "Core 250-500 for both kinds comes first, followed by Core N50-100 and Core E50-100. Each group is ordered by Core number. Hours follow the schedule filters.",
     "rosterCoreHigh": "Main Core 250-500",
     "rosterCoreNitro": "Core N50-100",
@@ -797,7 +799,7 @@
       "notices": {
         "waiting": { "title": "It’s not {{player}}’s turn yet", "body": "You can confirm on their behalf once it’s their turn. Only the player can skip their turn early." },
         "outside": { "title": "{{player}} is outside the queue", "body": "This player doesn’t participate in the selected queue." },
-        "unavailable": { "title": "The queue is currently unavailable", "body": "Check the selected month or reopen Players of the Month." }
+        "unavailable": { "title": "The queue is currently unavailable", "body": "Check the selected month or reopen Player list." }
       },
       "next": "Next player",
       "last": "Confirming will complete this queue.",

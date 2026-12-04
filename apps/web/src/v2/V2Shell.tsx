@@ -265,7 +265,7 @@ function V2ShellContent({ session, cursor, onCursorChange, onSession, onLogout }
         className={`v2-root is-kit-base theme-${theme} flex min-h-0 flex-col overflow-hidden`}
         style={(slotTheme ? slotThemeVars(slotTheme) : undefined) as CSSProperties | undefined}
       >
-        <header className={`v2-top${canDashboard ? " has-dashboard" : ""}`}>
+        <header className={`v2-top has-bot${canDashboard ? " has-dashboard" : ""}`}>
           <div className="v2-top-start">
             <button
               type="button"
@@ -291,6 +291,17 @@ function V2ShellContent({ session, cursor, onCursorChange, onSession, onLogout }
                   <span>{item.label}</span>
                 </button>
               ))}
+              <a
+                className="v2-nav-link"
+                href="https://redpartybot.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={t("nav.botHint")}
+                title={t("nav.botHint")}
+              >
+                <i className="fa-solid fa-robot" aria-hidden="true" />
+                <span>{t("nav.bot")}</span>
+              </a>
             </nav>
           </div>
           <V2HeaderClock />
