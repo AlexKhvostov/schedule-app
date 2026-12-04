@@ -7,7 +7,7 @@ import { parseSyncRequest } from "./v2/query.ts";
 import type { SyncRepository } from "./v2/repository.ts";
 
 const MAX_RESPONSE_BYTES = 5 * 1024 * 1024;
-type Audit = {
+export type Audit = {
   request_id: string;
   status: number;
   duration_ms: number;

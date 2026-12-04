@@ -160,6 +160,8 @@ jobs:
         run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/month_roster.sql
       - name: Check member presence access and activity summary
         run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/member_online.sql
+      - name: Check unchanged Discord roster writes and access
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/free_tier_discord.sql
       - name: Lint database
         run: supabase db lint --local --schema public,external_api_private,schedule_private --level warning
       - name: Check external API keys, filters, completeness and quotas
