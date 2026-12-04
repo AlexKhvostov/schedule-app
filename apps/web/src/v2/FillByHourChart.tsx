@@ -17,11 +17,13 @@ export function FillByHourChart({
   fill,
   limit,
   label,
+  heading,
 }: {
   cols: number[];
-  fill: FieldFill;
+  fill: Pick<FieldFill, "seats" | "taken" | "pct">;
   limit: string;
   label?: string;
+  heading?: string;
 }) {
   const { t } = useTranslation();
   const tone = limitTone(limit);
@@ -29,7 +31,7 @@ export function FillByHourChart({
   return (
     <section className="v2-analytics-limit" style={{ ["--fill-tone"]: tone } as CSSProperties}>
       <header className="v2-analytics-limit-head">
-        <h3><PairLabel label={label ?? formatLimit(limit)} /></h3>
+        <h3>{heading ?? <PairLabel label={label ?? formatLimit(limit)} />}</h3>
       </header>
       <div className="v2-fill-chart">
         <div className="v2-opt-foot-chart">

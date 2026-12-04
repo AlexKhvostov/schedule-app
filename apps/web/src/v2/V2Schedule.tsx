@@ -10,7 +10,6 @@ import { listLimitMarks } from "../data/players";
 import {
   monthGridKey
 } from "../data/slots";
-import { columnFill, fieldFill } from "../schedule/analytics";
 import { LIMIT_OPTIONS, formatLimit, type VariantCapacityMap } from "../schedule/capacity";
 import { readCet } from "../schedule/cet";
 import { deadTimeBreakdownsByMember, deadTimeMemberKey } from "../schedule/deadTimeStats";
@@ -23,7 +22,6 @@ import { markKey, type Mark } from "../schedule/marks";
 import { emptyMonth } from "../schedule/plan";
 import { orderRosterRows, rosterFromGrids, type RosterRow } from "../schedule/roster";
 import { isPriorityPreliminary, priorityGroupLimits } from "../schedule/priorities";
-import { FillByHourChart } from "./FillByHourChart";
 import { OptField } from "./OptField";
 import { OverwriteConfirm } from "./OverwriteConfirm";
 import { HoursPanel, MobileScheduleDock } from "./SchedulePanels";
@@ -58,6 +56,8 @@ import { useScheduleToolbar } from "./schedule/useScheduleToolbar";
 import { scheduleZoomCanEdit, stepScheduleCellWidth } from "./scheduleZoom";
 import { gridsByVariantLabel, schedulePairRows, variantGridItems } from "./variantSchedule";
 import { centerPos, loadWindowSize, saveWindowSize, useWindowPos } from "./windowPos";
+
+const ScheduleAnalytics = lazy(() => import("./ScheduleAnalytics").then(module => ({ default: module.ScheduleAnalytics })));
 
 const ScheduleMemberProfile = lazy(() => import("./ScheduleMemberProfile").then(module => ({ default: module.ScheduleMemberProfile })));
 
@@ -110,7 +110,7 @@ export function V2Schedule({ cursor, onCursorChange, capacity: initialCapacity, 
   const [peek, setPeek] = useState<RosterRow | null>(null);
   const [limitMarks, setLimitMarks] = useState<Mark[] | null>(null);
   const [publicNames, setPublicNames] = useState<Map<string, string>>(() => new Map());
-  const [analyticsPos, setAnalyticsPos] = useWindowPos("analytics", () => centerPos(560, 360));
+  const [analyticsPos, setAnalyticsPos] = useWindowPos("analytics", () => centerPos(920, 620));
   const [peoplePos, setPeoplePos] = useWindowPos("people", () => centerPos(420, 360));
   const [hoursPos, setHoursPos] = useWindowPos("hours", () => centerPos(312, 340));
   const [calPos, setCalPos] = useWindowPos("calendar", () => centerPos(640, 480));
@@ -229,11 +229,11 @@ export function V2Schedule({ cursor, onCursorChange, capacity: initialCapacity, 
   }, [year, monthIndex, kind, fetchKey]);
 
   useEffect(() => {
-    if (!showHours && !showAnalytics && !showPeople && !showMine && !showBusy) return;
+    if (!showHours && !showPeople && !showMine && !showBusy) return;
     setCetTick(readCet());
     const id = window.setInterval(() => setCetTick(readCet()), 15000);
     return () => window.clearInterval(id);
-  }, [showHours, showAnalytics, showPeople, showMine, showBusy]);
+  }, [showHours, showPeople, showMine, showBusy]);
 
   useEffect(() => {
     if (editByButton) setCanEdit(false);
@@ -302,19 +302,6 @@ export function V2Schedule({ cursor, onCursorChange, capacity: initialCapacity, 
       alive = false;
     };
   }, [showPeople, peopleIdsKey]);
-  const fillByLimit = useMemo(
-    () => {
-      if (!showAnalytics) return [];
-      return auxiliaryItems.map((item) => ({
-        key: item.key,
-        label: item.label,
-        limit: item.limit,
-        fill: fieldFill(item.grid, year, monthIndex, cetTick, item.limit, undefined, capacity[item.variant]),
-        cols: columnFill({ [item.limit]: item.grid }, [item.limit], capacity[item.variant], year, monthIndex),
-      }));
-    },
-    [showAnalytics, auxiliaryItems, year, monthIndex, cetTick, capacity],
-  );
   const hoursGrids = auxiliaryGrids;
   const dockLimits = useMemo(() => {
     const marked = limitsWithMyMarks(hoursGrids, me, auxiliaryLabels);
@@ -614,24 +601,12 @@ export function V2Schedule({ cursor, onCursorChange, capacity: initialCapacity, 
           />
         ) : null}
         {showAnalytics && (
-          <V2Float
-            title={t("schedule.analyticsTitle")}
-            x={analyticsPos.x}
-            y={analyticsPos.y}
-            width={560}
-            compact
-            z={zOf("fill")}
-            onMove={setAnalyticsPos}
-            onFocus={() => setFront("fill")}
-            onClose={() => setShowAnalytics(false)}
-          >
-            <div className="v2-analytics">
-              <p className="v2-analytics-lead">{t("schedule.fillByHourHint")}</p>
-              {fillByLimit.map((row) => (
-                <FillByHourChart key={row.key} limit={row.limit} label={row.label} cols={row.cols} fill={row.fill} />
-              ))}
-            </div>
-          </V2Float>
+          <Suspense fallback={null}>
+            <ScheduleAnalytics open={showAnalytics} items={auxiliaryItems} capacity={capacity}
+              year={year} monthIndex={monthIndex} loading={gridLoading} failed={month.gridLoadError}
+              stale={Boolean(month.syncError)} x={analyticsPos.x} y={analyticsPos.y} z={zOf("fill")}
+              onMove={setAnalyticsPos} onFocus={() => setFront("fill")} onClose={() => setShowAnalytics(false)} />
+          </Suspense>
         )}
         {showPeople && (
           <V2Float

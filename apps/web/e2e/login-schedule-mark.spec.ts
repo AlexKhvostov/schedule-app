@@ -800,7 +800,11 @@ test("auxiliary schedule windows keep N/E separate without doubling physical hou
   await page.getByRole("button", { name: "Часы", exact: true }).click();
 
   await page.getByRole("button", { name: "Аналитика", exact: true }).click();
-  await expect(page.locator(".v2-analytics h3")).toHaveText(["N50", "E50"]);
+  const analytics = page.getByRole("dialog", { name: "Заполнение поля" });
+  await expect(analytics.getByRole("tab")).toHaveText(["N50", "E50"]);
+  await expect(analytics.locator("[data-fill-pair]")).toHaveAttribute("data-fill-pair", "nitro:50");
+  await analytics.getByRole("tab", { name: "E50" }).click();
+  await expect(analytics.locator("[data-fill-pair]")).toHaveAttribute("data-fill-pair", "regular:50");
   await page.getByRole("button", { name: "Аналитика", exact: true }).click();
 
   await page.getByRole("button", { name: "Игроки", exact: true }).click();

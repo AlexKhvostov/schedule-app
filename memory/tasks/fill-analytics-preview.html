@@ -1,0 +1,64 @@
+<div id="rp-fill-preview" class="viz-dotted-background">
+<style>
+#rp-fill-preview{padding:16px 0;color-scheme:light dark}
+#rp-fill-preview .window{max-width:680px;margin:auto;background:light-dark(#fff,#181b21);color:light-dark(#20232a,#eceef2);border:1px solid light-dark(#d9dde4,#3b404a);border-radius:10px;font:14px/1.45 system-ui,sans-serif;overflow:hidden}
+#rp-fill-preview .head{padding:10px 14px;border-bottom:1px solid light-dark(#e6e8ec,#353a44);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+#rp-fill-preview .content{padding:12px 14px;display:grid;gap:12px}
+#rp-fill-preview .muted{color:light-dark(#626976,#adb5c1);font-size:12px}
+#rp-fill-preview .tabs{display:flex;gap:6px;flex-wrap:wrap}
+#rp-fill-preview button{font:inherit;color:inherit;background:light-dark(#f3f4f6,#262b34);border:1px solid light-dark(#d9dde4,#414753);border-radius:5px;padding:6px 10px;cursor:pointer}
+#rp-fill-preview button[aria-pressed=true]{background:light-dark(#fde7eb,#491f2a);border-color:light-dark(#db8597,#a84e65)}
+#rp-fill-preview .stats{display:flex;flex-wrap:wrap;gap:10px 24px;border-bottom:1px solid light-dark(#e6e8ec,#353a44);padding-bottom:10px}
+#rp-fill-preview .stat strong{display:block;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+#rp-fill-preview .row{display:grid;grid-template-columns:84px minmax(40px,1fr) 48px 65px;gap:8px;align-items:center;margin:8px 0;font-variant-numeric:tabular-nums}
+#rp-fill-preview .track{height:11px;background:light-dark(#f0f1f4,#2c323c);border-radius:2px;overflow:hidden}
+#rp-fill-preview .bar{height:100%;background:light-dark(#bb3a55,#e27991)}
+#rp-fill-preview .calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+#rp-fill-preview .day{padding:6px 2px;text-align:center;border-radius:4px;font-variant-numeric:tabular-nums}
+#rp-fill-preview .day span{display:block;font-size:12px}
+#rp-fill-preview .heat{display:grid;grid-template-columns:30px repeat(6,minmax(0,1fr));gap:4px;text-align:center;font-variant-numeric:tabular-nums}
+#rp-fill-preview .heat div{padding:5px 0;border-radius:3px;font-size:12px}
+#rp-fill-preview .footer{padding-top:8px;border-top:1px solid light-dark(#e6e8ec,#353a44)}
+@media(max-width:420px){#rp-fill-preview .content{padding:10px}#rp-fill-preview .row{grid-template-columns:56px minmax(25px,1fr) 40px 54px;gap:5px}#rp-fill-preview .head{padding:10px}#rp-fill-preview .tabs button{padding:8px}#rp-fill-preview .heat div{font-size:11px}}
+@media(pointer:coarse){#rp-fill-preview button{min-height:44px}}
+</style>
+<section class="window" aria-label="Предложение окна аналитики заполнения">
+<div class="head"><strong>Заполнение поля</strong><span class="muted">Пример · условные данные</span></div>
+<div class="content">
+<div><strong>N50 · Ноябрь 2026</strong><div class="muted">Полный месяц · время Europe/Madrid</div></div>
+<div class="stats"><div class="stat"><span class="muted">Заполнено</span><strong id="rp-total"></strong></div><div class="stat"><span class="muted">Занято, место·ч</span><strong id="rp-taken"></strong></div><div class="stat"><span class="muted">Свободно, место·ч</span><strong id="rp-free"></strong></div></div>
+<div class="tabs" role="group" aria-label="Разрез статистики"><button type="button" data-view="week" aria-pressed="true">Дни недели</button><button type="button" data-view="month" aria-pressed="false">Дни месяца</button><button type="button" data-view="time" aria-pressed="false">День × время</button></div>
+<div id="rp-chart" aria-live="polite"></div>
+<div class="muted footer" id="rp-detail"></div>
+</div></section>
+<script>
+(()=>{
+const root=document.getElementById('rp-fill-preview');
+const labels=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+const values=[42,36,58,65,82,90,74];
+const dates=Array.from({length:30},(_,i)=>({day:i+1,weekday:(i+6)%7}));
+const taken=dates.reduce((sum,d)=>sum+values[d.weekday]*24/100,0);
+root.querySelector('#rp-total').textContent=(taken/720*100).toFixed(1)+'%';
+root.querySelector('#rp-taken').textContent=taken.toFixed(1);
+root.querySelector('#rp-free').textContent=(720-taken).toFixed(1);
+let view='week';
+const color=v=>`color-mix(in srgb, light-dark(#c94764,#bd5870) ${Math.round(v*.65)}%, light-dark(#fff,#181b21))`;
+function render(){
+root.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));
+const chart=root.querySelector('#rp-chart');
+if(view==='week'){
+chart.innerHTML='<div class="row muted"><span>День</span><span>Заполненность</span><span>%</span><span>Своб., ч</span></div>'+labels.map((label,i)=>{const n=dates.filter(d=>d.weekday===i).length;return `<div class="row"><span>${label} <small class="muted">×${n}</small></span><div class="track"><div class="bar" style="width:${values[i]}%"></div></div><span>${values[i]}%</span><span>${(n*24*(1-values[i]/100)).toFixed(1)}</span></div>`}).join('');
+}else if(view==='month'){
+chart.innerHTML='<div class="calendar">'+labels.map(x=>`<div class="muted" style="text-align:center">${x}</div>`).join('')+'<div style="grid-column:span 6"></div>'+dates.map(d=>`<div class="day" style="background:${color(values[d.weekday])}">${d.day}<span>${values[d.weekday]}%</span></div>`).join('')+'</div>';
+}else{
+chart.innerHTML='<div class="heat"><div></div>'+['00–04','04–08','08–12','12–16','16–20','20–24'].map(x=>`<div class="muted">${x}</div>`).join('')+labels.map((label,i)=>'<div>'+label+'</div>'+[-6,-9,-3,3,6,9].map(delta=>{const v=values[i]+delta;return `<div style="background:${color(v)}">${v}%</div>`}).join('')).join('')+'</div>';
+}
+root.querySelector('#rp-detail').textContent=view==='time'?'Пример детализации по 4 часа · в приложении — до 30 минут.':'Слабее всего вторник: 36%, свободно 61,4 место·ч за 4 дня.';
+}
+const saved=window.openai?.widgetState?.modelContent?.view;
+if(['week','month','time'].includes(saved))view=saved;
+render();
+root.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>{view=button.dataset.view;render();window.openai?.setWidgetState?.({modelContent:{view},privateContent:null}).catch(()=>{});}));
+window.addEventListener('openai:set_globals',event=>{const next=event.detail?.globals?.widgetState?.modelContent?.view;if(['week','month','time'].includes(next)){view=next;render();}});
+})();
+</script>
