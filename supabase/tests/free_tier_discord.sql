@@ -3,7 +3,7 @@ begin;
 do $$
 declare
   mid uuid; root_mid uuid; stable_tid tid; role_tid tid; identity_tid tid;
-  roster jsonb; roles jsonb := '[{"id":"free-tier-role","name":"Fixture"}]';
+  roster jsonb; roles jsonb; required_role text;
   guild jsonb := '{"id":"free-tier-guild","name":"Fixture","member_count":2}';
   before_runs bigint;
 begin
@@ -11,7 +11,9 @@ begin
     and schedule='37 * * * *') then
     raise exception 'hourly snapshot safety sweep missing';
   end if;
-  update club_settings set required_discord_role_id='free-tier-role' where id;
+  -- Use the configured role without bypassing the staff-only settings trigger.
+  select required_discord_role_id into strict required_role from club_settings where id;
+  roles := jsonb_build_array(jsonb_build_object('id',required_role,'name','Fixture'));
   insert into members(public_code,mark_tag,access_status) values('RP-FREE-TEST','FQ','active') returning id into mid;
   insert into members(public_code,mark_tag,access_status) values('RP-FREE-ROOT','FR','active') returning id into root_mid;
   insert into member_roles(member_id,role_id) values(root_mid,'root');
@@ -22,12 +24,12 @@ begin
     jsonb_build_object('discord_id','free-tier-root','username','Root','roles',roles));
   perform replace_discord_roster(guild,roster,roles);
   select ctid into stable_tid from discord_members where discord_id='free-tier-person';
-  select ctid into role_tid from discord_guild_roles where role_id='free-tier-role';
+  select ctid into role_tid from discord_guild_roles where role_id=required_role;
   select ctid into identity_tid from identities where member_id=mid;
   select count(*) into before_runs from discord_sync_runs;
   perform replace_discord_roster(guild,roster,roles);
   if (select ctid from discord_members where discord_id='free-tier-person')<>stable_tid
-    or (select ctid from discord_guild_roles where role_id='free-tier-role')<>role_tid
+    or (select ctid from discord_guild_roles where role_id=required_role)<>role_tid
     or (select ctid from identities where member_id=mid)<>identity_tid then
     raise exception 'unchanged Discord data was physically rewritten';
   end if;
