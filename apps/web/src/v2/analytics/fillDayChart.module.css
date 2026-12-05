@@ -1,0 +1,62 @@
+.panel { gap: 4px; }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 14px; }
+.toolbar > div { gap: 6px; }
+.columns { display: grid; gap: 10px; min-width: 0; }
+.month { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.month .axis, .month .row { grid-template-columns: 56px minmax(0, 1fr) 46px; gap: 6px; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 12px; }
+.controls label { display: flex; align-items: center; gap: 7px; font-size: 11px; color: var(--muted-foreground); }
+.controls select { min-height: 27px; max-width: 100%; padding: 3px 7px; border: 1px solid color-mix(in srgb, var(--foreground) 30%, var(--border)); border-radius: 6px; background: var(--card); color: var(--foreground); }
+.legend { margin-left: auto; display: flex; gap: 5px; align-items: center; font-size: 11px; }
+.legend i { height: 12px; border-left: 2px dashed var(--foreground); margin-right: 2px; }
+.axis, .row { display: grid; grid-template-columns: 116px minmax(0, 1fr) 56px; gap: 10px; align-items: center; }
+.axis { position: sticky; top: 0; z-index: 1; padding: 1px 6px; background: var(--card); color: var(--muted-foreground); font-size: 10px; }
+.axis > div { display: flex; justify-content: space-between; }
+.rows { min-width: 0; border: 1px solid var(--border); border-radius: 6px; background: var(--card); }
+.row { width: 100%; min-height: 18px; padding: 1px 6px; border: 0; border-bottom: 1px solid var(--border); background: transparent; color: var(--foreground); cursor: pointer; text-align: left; }
+.row:last-child { border-bottom: 0; }
+.row:hover { background: color-mix(in srgb, var(--foreground) 7%, var(--card)); }
+.row[aria-pressed=true] { background: color-mix(in srgb, var(--primary) 10%, var(--card)); box-shadow: inset 3px 0 var(--primary); }
+.label { display: flex; align-items: baseline; gap: 5px; font-size: 11px; text-transform: capitalize; white-space: nowrap; }
+.label small { font-size: 9px; color: var(--muted-foreground); text-transform: none; }
+.track { position: relative; display: block; height: 10px; border-radius: 3px; background: color-mix(in srgb, var(--foreground) 14%, var(--card)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--foreground) 23%, var(--card)); }
+.track > i { display: block; height: 100%; background: #15803d; border-radius: inherit; }
+:global(html[data-ui-theme="dark"]) .track > i { background: #16a34a; }
+.track > i.full { background: #22c55e; box-shadow: inset 0 0 0 1px #166534; }
+.mean { position: absolute; top: -3px; bottom: -3px; border-left: 2px dashed var(--foreground); opacity: .7; pointer-events: none; }
+.value { font-size: 12px; text-align: right; font-variant-numeric: tabular-nums; }
+.details { display: flex; align-items: center; gap: 7px; }
+.detailTitle { min-width: 120px; flex: 1; display: grid; gap: 1px; font-size: 11px; text-transform: capitalize; }
+.detailTitle span { font-size: 10px; color: var(--muted-foreground); text-transform: none; }
+.details dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; flex: 2; }
+.details dl > div { padding: 3px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); }
+.details dt { font-size: 10px; color: var(--muted-foreground); }
+.details dd { margin: 0; font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.empty { padding: 16px; margin: 0; font-size: 12px; background: var(--card); border-radius: 6px; }
+@container (max-width: 500px) {
+  .month { grid-template-columns: minmax(0, 1fr); }
+  .row { min-height: 26px; }
+  .axis, .row { grid-template-columns: 96px minmax(0, 1fr) 48px; gap: 6px; }
+  .label { font-size: 10px; }
+  .value { font-size: 11px; }
+  .legend { margin-left: 0; }
+  .details { flex-direction: column; align-items: stretch; }
+  .details dl > div { padding: 4px 6px; }
+}
+@media (pointer: coarse) { .row, .controls select { min-height: 44px; } }
+
+/* Dense desktop rows retain a readable baseline; touch stays larger below. */
+.panel .row { min-height: 17px; line-height: 14px; }
+.label, .value { line-height: 14px; }
+.axis { line-height: 14px; }
+.panel .controls select { font-size: 11px; line-height: 14px; }
+.details, .details dt, .details dd, .detailTitle { line-height: 1.2; }
+@container (max-width: 500px) { .panel .row { min-height: 26px; } }
+@media (pointer: coarse) { .panel .row { min-height: 44px; } }
+
+@container (min-width: 681px) {
+  .panel .row { min-height: 16px; padding-block: 0; }
+  .details dl > div { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .details dt { white-space: nowrap; }
+}
+@media (pointer: coarse) { .panel .row { min-height: 44px; } }

@@ -5,7 +5,9 @@ import { type VariantCapacityMap } from "../schedule/capacity";
 import { buildFillReport, fillRatio, type FillCount } from "../schedule/fillReport";
 import { monthTitle, weekdayShort } from "../schedule/formatDate";
 import { FillByHourChart } from "./FillByHourChart";
-import { FillHeatmap } from "./analytics/FillHeatmap";
+import { FillDayChart } from "./analytics/FillDayChart";
+import { readCet } from "../schedule/cet";
+import type { DayScope } from "../schedule/fillDays";
 import { fillCellLabel, fillClass, fillStyle } from "./analytics/fillAppearance";
 import { PairLabel } from "./PairLabel";
 import { V2Float } from "./V2Float";
@@ -80,6 +82,8 @@ const ActiveReport = memo(function ActiveReport({ item, capacity, year, monthInd
   const cols = useMemo(() => report.hours.map(count => fillRatio(count) ?? 0), [report]);
   const [mode, setMode] = useState<"month" | "week">("week");
   const [day, setDay] = useState(0);
+  const [scope, setScope] = useState<DayScope>("month");
+  const [today] = useState(readCet);
   const label = (count: FillCount) => count.seats ? pctLabel(count.taken / count.seats) : t("schedule.fillReport.closed");
   const weekdays = [1, 2, 3, 4, 5, 6, 0];
   return <div className={styles.report} data-fill-pair={item.key}>
@@ -104,14 +108,14 @@ const ActiveReport = memo(function ActiveReport({ item, capacity, year, monthInd
           {report.days.map(row => <button type="button" key={row.day} className={`${styles.calendarDay} ${fillClass(row.total)}`}
             style={fillStyle(row.total)} aria-pressed={mode === "month" && day === row.day - 1}
             aria-label={t("schedule.fillReport.dayHint", { day: row.day, pct: label(row.total), taken: row.total.taken, seats: row.total.seats })}
-            onClick={() => { setMode("month"); setDay(row.day - 1); }}>
+            onClick={() => { setMode("month"); setScope("month"); setDay(row.day - 1); }}>
             <span className={styles.date}>{row.day}</span><small className={styles.dayPercent}>{row.total.seats ? `${fillRatio(row.total) === 1 ? "100" : fillCellLabel(row.total)}%` : "—"}</small>
             <span className={styles.dayBar} aria-hidden="true"><i /></span>
           </button>)}
         </div>
       </section>
     </div>
-    <FillHeatmap key={`${item.key}:${year}:${monthIndex}`} report={report} mode={mode} onModeChange={setMode} day={day} onDayChange={setDay} year={year} monthIndex={monthIndex} />
+    <FillDayChart key={`${item.key}:${year}:${monthIndex}`} report={report} mode={mode} onModeChange={setMode} day={day} onDayChange={setDay} year={year} monthIndex={monthIndex} today={today} scope={scope} onScopeChange={setScope} />
     {report.outsideCapacity > 0 && <p className={styles.notice}>{t("schedule.fillReport.outside", { count: report.outsideCapacity })}</p>}
     <p className={styles.caption}>{t("schedule.fillReport.note")}</p>
   </div>;
