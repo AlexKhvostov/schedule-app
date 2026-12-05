@@ -84,6 +84,7 @@ for (const theme of ["light", "dark"] as const) {
     await expect(dialog.getByLabel("День", { exact: true })).toHaveValue("4");
     await dialog.getByLabel("Время", { exact: true }).selectOption("47");
     await expect(dialog.getByRole("status")).toContainText("23:30–24:00");
+    await dialog.getByRole("status").locator("..").screenshot({ path: `../../memory/tasks/fill-analytics-ui/details-${theme}.png` });
     await dialog.locator('[data-fill-cell="4:47"]').press("ArrowUp");
     await expect(dialog.locator('[data-fill-cell="3:47"]')).toBeFocused();
     await dialog.getByRole("button", { name: "Дни недели", exact: true }).click();
@@ -107,6 +108,7 @@ for (const theme of ["light", "dark"] as const) {
     })));
     expect(calendarOverflow).toBeLessThanOrEqual(1);
     await dialog.screenshot({ path: `../../memory/tasks/fill-analytics-ui/mobile-${theme}.png` });
+    await dialog.getByRole("status").locator("..").screenshot({ path: `../../memory/tasks/fill-analytics-ui/details-mobile-${theme}.png` });
     await dialog.getByRole("button", { name: "close", exact: true }).click();
     await expect(dialog).toHaveCount(0);
     expect(dataRequests).toEqual([]);

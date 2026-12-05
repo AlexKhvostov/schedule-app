@@ -88,9 +88,10 @@ const ActiveReport = memo(function ActiveReport({ item, capacity, year, monthInd
         <FillByHourChart limit={item.limit} label={item.label} heading={t("schedule.fillByHour")}
           cols={cols} fill={{ ...report.total, pct: fillRatio(report.total) ?? 0 }} />
         <div className={styles.summary}>
-          <div className={styles.summaryMain} style={fillStyle(report.total)}><span>{t("schedule.fillReport.monthOccupancy")}</span><b>{label(report.total)}</b><div className={styles.progress} aria-hidden="true"><i /></div></div>
+          <div><span>{t("schedule.fillReport.monthOccupancy")}</span><b>{label(report.total)}</b></div>
           <div><span>{t("schedule.fillReport.takenHours")}</span><b>{(report.total.taken / 2).toLocaleString(i18n.language)}</b></div>
           <div><span>{t("schedule.fillReport.freeHours")}</span><b>{((report.total.seats - report.total.taken) / 2).toLocaleString(i18n.language)}</b></div>
+          <div className={styles.summaryTrack} style={fillStyle(report.total)}><div className={styles.progress} aria-hidden="true"><i /></div></div>
         </div>
         <p className={styles.caption}>{t("schedule.fillReport.hourHint")}</p>
       </div>
