@@ -110,7 +110,7 @@ export function V2Schedule({ cursor, onCursorChange, capacity: initialCapacity, 
   const [peek, setPeek] = useState<RosterRow | null>(null);
   const [limitMarks, setLimitMarks] = useState<Mark[] | null>(null);
   const [publicNames, setPublicNames] = useState<Map<string, string>>(() => new Map());
-  const [analyticsPos, setAnalyticsPos] = useWindowPos("analytics", () => centerPos(920, 620));
+  const [analyticsPos, setAnalyticsPos] = useWindowPos("analytics", () => centerPos(1040, 660));
   const [peoplePos, setPeoplePos] = useWindowPos("people", () => centerPos(420, 360));
   const [hoursPos, setHoursPos] = useWindowPos("hours", () => centerPos(312, 340));
   const [calPos, setCalPos] = useWindowPos("calendar", () => centerPos(640, 480));

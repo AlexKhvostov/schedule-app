@@ -40,19 +40,12 @@ for (const theme of ["dark", "light"]) {
               outline: style.outlineStyle, animations: node.getAnimations().length,
             };
           }), tag);
-          for (const mark of state) {
-            expect(mark.animations).toBe(0);
-            if (mark.match) {
-              expect(mark.opacity).toBe("1");
-              expect(mark.filter).not.toContain("grayscale");
-              expect(mark.shadow).not.toBe("none");
-              expect(mark.outline).toBe("solid");
-            } else {
-              expect(mark.filter).toBe("grayscale(1)");
-              expect(Number(mark.opacity)).toBeGreaterThan(0.3);
-              expect(Number(mark.opacity)).toBeLessThan(1);
-            }
-          }
+          // Check every mark without creating thousands of Playwright assertion steps
+          // for the full-month Demo. Failures still include the offending styles.
+          const invalid = state.filter(mark => mark.animations !== 0 || (mark.match
+            ? mark.opacity !== "1" || mark.filter.includes("grayscale") || mark.shadow === "none" || mark.outline !== "solid"
+            : mark.filter !== "grayscale(1)" || !(Number(mark.opacity) > 0.3 && Number(mark.opacity) < 1)));
+          expect(invalid).toEqual([]);
         }
         if (width === 1280) await page.getByRole("combobox", { name: "Найти метку" }).fill("");
         else {

@@ -1,63 +1,125 @@
-.window { --fill-green: #218446; --fill-empty: var(--muted); --fill-dot: #fff; }
-:global(.dark) .window { --fill-green: #40c977; --fill-dot: #10351d; }
-.root { container-type: inline-size; color: var(--foreground); }
+.window { --fill-low: #fca5a5; --fill-mid: #fcd34d; --fill-high: #6ee7b7; --fill-complete: #047857; --fill-ink: #17251e; border-radius: 14px; }
+.window :global(.v2-float-body) { padding: 8px; background: var(--background); }
+.root { container-type: inline-size; color: var(--foreground); gap: 8px; }
 .root button, .root select { font: inherit; }
-.topline { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; font-size: 12px; }
-.topline > span, .caption { color: var(--muted-foreground); font-size: 11px; line-height: 1.45; }
-.caption, .notice { margin: 0; }
-.tabs { display: flex; gap: 4px; overflow-x: auto; padding: 2px; }
-.tabs button, .mode button { flex-shrink: 0; border: 1px solid var(--border); border-radius: 5px; background: var(--card); color: var(--foreground); padding: 4px 9px; font-size: 12px; cursor: pointer; }
-.tabs button[aria-selected=true], .mode button[aria-pressed=true] { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 12%, var(--card)); color: var(--title); box-shadow: inset 0 -2px var(--primary); }
-.report { display: grid; gap: 12px; }
-.overview { display: grid; grid-template-columns: minmax(0, 1fr) 252px; gap: 14px; align-items: start; }
-.hourPanel { min-width: 0; display: grid; gap: 8px; }
+.root button:focus-visible, .root select:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.topline { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.topline strong { font-size: 13px; font-weight: 700; }
+.topline > span { color: var(--muted-foreground); font-size: 11px; border: 1px solid var(--border); padding: 4px 8px; border-radius: 6px; }
+.caption, .notice { margin: 0; color: var(--muted-foreground); font-size: 11px; line-height: 1.5; }
+.tabs { display: flex; gap: 4px; overflow-x: auto; padding: 4px; background: var(--muted); border-radius: 10px; width: fit-content; max-width: 100%; }
+.tabs button { flex-shrink: 0; min-width: 58px; min-height: 28px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--muted-foreground); padding: 4px 10px; font-size: 12px; cursor: pointer; font-weight: 650; }
+.tabs button[aria-selected=true] { border-color: color-mix(in srgb, var(--primary) 50%, var(--border)); background: var(--card); color: var(--foreground); box-shadow: 0 2px 5px #00000014, inset 0 -2px var(--primary); }
+.tabs button:hover, .mode button:hover { color: var(--foreground); background: color-mix(in srgb, var(--foreground) 6%, var(--card)); }
+.singlePair { width: fit-content; padding: 6px 12px; border: 1px solid var(--border); border-radius: 7px; background: var(--muted); font-weight: 700; }
+.report { display: grid; gap: 8px; }
+.summary { display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: 0; border: 1px solid var(--border); border-radius: 6px; background: var(--card); overflow: hidden; }
+.summary > div { display: grid; align-content: start; gap: 3px; padding: 6px 8px; border-right: 1px solid var(--border); }
+.summary span { font-size: 11px; color: var(--muted-foreground); }
+.summary b { font-size: 18px; line-height: 1.15; font-variant-numeric: tabular-nums; font-weight: 700; letter-spacing: -.03em; }
+.progress { height: 5px; border-radius: 10px; overflow: hidden; background: var(--muted); }
+.progress i, .dayBar i { display: block; width: var(--fill-percent); height: 100%; border-radius: inherit; background: var(--fill-color); }
+.overview { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 8px; align-items: stretch; }
+.hourPanel, .calendar, .map { border: 1px solid color-mix(in srgb, var(--foreground) 18%, var(--border)); border-radius: 7px; padding: 9px; background: var(--card); min-width: 0; }
+.hourPanel { display: flex; flex-direction: column; gap: 8px; background: color-mix(in srgb, var(--primary) 14%, var(--card)); }
 .hourPanel :global(.v2-analytics-limit) { border: 0; box-shadow: none; padding: 0; background: transparent; }
-.hourPanel :global(.v2-analytics-limit-head h3) { color: var(--title); font-size: 12px; letter-spacing: normal; }
-.hourPanel :global(.v2-opt-fill-hours span:nth-child(even)) { visibility: hidden; }
+.hourPanel :global(.v2-analytics-limit-head h3), .calendar h3, .map h3 { color: var(--foreground); font-size: 13px; letter-spacing: normal; font-weight: 700; margin: 0; }
+.hourPanel :global(.v2-analytics-limit-head) { margin-bottom: 8px; }
+.hourPanel :global(.v2-opt-fill) { height: 124px; }
+.hourPanel :global(.v2-opt-fill-axis) { height: 124px; }
+.hourPanel :global(.v2-opt-fill-col::after) { background: var(--fill-color); }
+.hourPanel :global(.v2-fill-chart) { overflow-x: auto; }
+.hourPanel :global(.v2-opt-foot-chart) { min-width: 520px; }
 .hourPanel :global(.v2-opt-fill-hours span) { overflow: visible; font-size: 10px; }
-.hourPanel :global(.v2-analytics-meter small) { font-size: 10px; line-height: 1.3; }
-.totals { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 11px; color: var(--muted-foreground); }
-.totals b { color: var(--foreground); margin-left: 4px; font-variant-numeric: tabular-nums; }
-.calendar h3, .map h3 { font-size: 12px; margin: 0; color: var(--title); font-weight: 650; }
+.hourPanel :global(.v2-analytics-meter) { display: none; }
+.calendar > .caption { margin-top: 4px; }
 .calendarGrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; margin-top: 6px; }
-.weekday { text-align: center; color: var(--muted-foreground); font-size: 10px; }
-.calendarDay { display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; min-height: 32px; padding: 2px 0; border: 0; border-radius: 4px; background: color-mix(in srgb, var(--fill-green) var(--fill-strength), var(--fill-empty)); color: var(--foreground); cursor: pointer; font-variant-numeric: tabular-nums; }
-.calendarDay > span, .calendarDay small { background: color-mix(in srgb, var(--card) 92%, transparent); border-radius: 2px; padding: 0 2px; line-height: 1.3; }
-.calendarDay > span { font-size: 11px; }
-.calendarDay small { font-size: 9px; }
-.map { min-width: 0; display: grid; gap: 8px; border-top: 1px solid var(--border); padding-top: 10px; }
-.mapHeader { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
-.mode { display: flex; gap: 3px; }
-.mode button { font-size: 11px; padding: 4px 7px; }
-.mapScroll { min-width: 0; overflow-x: auto; padding: 3px 2px 5px; }
-.mapGrid { display: grid; grid-template-columns: 61px repeat(48, minmax(10px, 1fr)) 39px; gap: 3px; min-width: 750px; align-items: center; }
+.weekday { text-align: center; color: var(--muted-foreground); font-size: 10px; padding-bottom: 3px; }
+.window .root .calendarDay { display: flex; flex-direction: column; align-items: stretch; position: relative; min-height: 34px; box-sizing: border-box; padding: 2px 3px 5px; border: 1px solid var(--border); border-radius: 6px; background: color-mix(in srgb, var(--background) 60%, var(--card)); color: var(--foreground); cursor: pointer; font-variant-numeric: tabular-nums; }
+.date { font-size: 10px; font-weight: 500; line-height: 1; text-align: left; color: var(--muted-foreground); }
+.dayPercent { font-size: 14px; font-weight: 750; text-align: right; margin-top: 1px; line-height: 1.1; color: var(--foreground); }
+.dayBar { position: absolute; bottom: 0; left: 0; right: 0; height: 4px; background: color-mix(in srgb, var(--fill-color) 28%, var(--muted)); border-radius: 0 0 5px 5px; overflow: hidden; }
+.calendarDay[aria-pressed=true] { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); background: color-mix(in srgb, var(--primary) 9%, var(--card)); }
+.calendarDay:hover { border-color: var(--primary); }
+.map { --heat-green: #047857; --heat-full: #22c55e; --heat-full-ink: #052e16; --heat-ink-min: 55%; --heat-ink-range: .45; --heat-border: color-mix(in srgb, var(--foreground) 45%, var(--card)); display: grid; gap: 7px; background: color-mix(in srgb, var(--foreground) 10%, var(--card)); }
+:global(html[data-ui-theme="light"]) .map { --heat-green: #16a34a; --heat-ink-min: 65%; --heat-ink-range: .35; --heat-border: color-mix(in srgb, var(--foreground) 55%, var(--card)); }
+.map .progress i { background: var(--heat-green); }
+.mapHeader { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 14px; }
+.mapHeader .caption { margin-top: 4px; }
+.mode { display: flex; gap: 3px; padding: 3px; border: 1px solid var(--border); border-radius: 8px; background: var(--muted); }
+.mode button { border: 1px solid transparent; border-radius: 5px; background: transparent; color: var(--muted-foreground); padding: 4px 8px; min-height: 27px; font-size: 11px; cursor: pointer; }
+.mode button[aria-pressed=true] { border-color: var(--border); background: var(--card); color: var(--foreground); box-shadow: 0 1px 3px #00000018; font-weight: 700; }
+.mapScroll { min-width: 0; overflow-x: auto; padding: 4px 3px 6px; }
+.mapGrid { display: grid; grid-template-columns: 54px repeat(48, minmax(16px, 1fr)) 56px; gap: 2px; min-width: 960px; align-items: center; }
 .mapRow { display: contents; }
-.axis { grid-column: span 4; font-size: 10px; color: var(--muted-foreground); padding-bottom: 3px; }
-.rowLabel { font-size: 11px; white-space: nowrap; position: sticky; left: -2px; background: var(--card); z-index: 2; }
-.rowLabel small { color: var(--muted-foreground); font-size: 9px; }
-.rowTotal { font-size: 10px; color: var(--muted-foreground); text-align: right; font-variant-numeric: tabular-nums; }
-.cell, .swatch { position: relative; border: 0; border-radius: 3px; padding: 0; background: color-mix(in srgb, var(--fill-green) var(--fill-strength), var(--fill-empty)); }
-.cell { height: 17px; min-width: 0; cursor: pointer; }
-.cell[aria-pressed=true] { outline: 2px solid var(--foreground); outline-offset: 1px; z-index: 1; }
-.full { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--foreground) 65%, var(--fill-green)); }
-.cell.full::after, .swatch.full::after { content: ""; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; border-radius: 50%; background: var(--fill-dot); transform: translate(-50%, -50%); }
-.closed { background: repeating-linear-gradient(135deg, var(--card) 0 3px, var(--border) 3px 4px); }
-.legend { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 12px; color: var(--muted-foreground); font-size: 11px; }
-.legend > span { display: inline-flex; align-items: center; gap: 4px; }
-.swatch { display: inline-block; width: 13px; height: 13px; }
-.inspect { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
-.inspect label { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted-foreground); }
-.inspect select { color: var(--foreground); background: var(--card); border: 1px solid var(--border); border-radius: 4px; padding: 3px 5px; max-width: 150px; }
-.detail { font-size: 11px; color: var(--foreground); font-variant-numeric: tabular-nums; }
-.notice { color: var(--muted-foreground); font-size: 11px; }
-@container (max-width: 650px) {
-  .overview { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .calendar { max-width: 350px; width: 100%; }
-  .calendarDay { min-height: 38px; }
-  .calendarDay small { font-size: 10px; }
+.axis { grid-column: span 2; box-sizing: border-box; display: flex; align-items: center; justify-content: center; height: 24px; border: 1px solid var(--heat-border); border-radius: 3px; background: var(--card); color: var(--foreground); font: 600 9px/1 ui-sans-serif, system-ui, sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rowLabel { font-size: 11px; white-space: nowrap; position: sticky; left: -3px; background: var(--card); z-index: 2; padding: 4px 0; }
+.rowLabel small { color: var(--muted-foreground); font-size: 9px; padding-left: 2px; }
+.totalHeading { font-size: 10px; color: var(--muted-foreground); text-align: center; padding-left: 6px; }
+.rowTotal { display: flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 22px; margin-left: 6px; padding: 2px; border: 1px solid var(--border); border-left: 3px solid color-mix(in srgb, var(--heat-green) var(--heat-percent), var(--border)); border-radius: 5px; background: color-mix(in srgb, var(--heat-green) var(--heat-percent), var(--card)); color: color-mix(in srgb, var(--foreground) calc(var(--heat-ink-min) + var(--fill-percent) * var(--heat-ink-range)), transparent); font-size: 10px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rowTotal.full { border-color: var(--heat-full); background: var(--heat-full); color: var(--heat-full-ink); }
+.rowTotal.closed { border-color: var(--border); background: repeating-linear-gradient(135deg, var(--muted) 0 3px, var(--border) 3px 4px); color: var(--muted-foreground); }
+.cell, .swatch { border: 0; border-radius: 3px; padding: 0; background: color-mix(in srgb, var(--heat-green) var(--heat-percent, 0%), var(--card)); color: color-mix(in srgb, var(--foreground) calc(var(--heat-ink-min) + var(--fill-percent, 0%) * var(--heat-ink-range)), transparent); }
+.window .root .cell { box-sizing: border-box; border: 1px solid var(--heat-border); height: 20px; min-height: 0; min-width: 0; cursor: pointer; font: 600 10px/1 ui-sans-serif, system-ui, sans-serif; font-variant-numeric: tabular-nums; position: relative; }
+.cell:hover, .cell:focus-visible { color: var(--foreground); }
+.cell:hover, .cell[aria-pressed=true] { outline: 2px solid var(--foreground); outline-offset: 1px; z-index: 1; }
+.root .cell.full, .swatch.full { background: var(--heat-full); color: var(--heat-full-ink); font-size: 14px; font-weight: 800; }
+.root .cell.closed, .swatch.closed { background: repeating-linear-gradient(135deg, var(--muted) 0 3px, var(--border) 3px 4px); color: var(--foreground); }
+.calendarDay.closed .dayBar { background: repeating-linear-gradient(135deg, var(--muted) 0 3px, var(--border) 3px 4px); }
+.legend { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 18px; color: var(--muted-foreground); font-size: 11px; }
+.legend > span { display: inline-flex; align-items: center; gap: 5px; }
+.swatch { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; }
+.colorScale { display: grid; grid-template-columns: repeat(3, 1fr); width: 130px; gap: 3px; font-size: 10px; }
+.colorScale > div { grid-column: 1 / -1; height: 6px; border-radius: 4px; background: linear-gradient(to right, var(--card) 0%, color-mix(in srgb, var(--heat-green) 40%, var(--card)) 1%, var(--heat-green) 99%, var(--heat-full) 100%); }
+.colorScale span:nth-child(3) { text-align: center; }
+.colorScale span:last-child { text-align: right; }
+.legendHint { margin-left: auto; }
+.inspect { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 7px; background: color-mix(in srgb, var(--background) 55%, var(--card)); border: 1px solid var(--border); border-radius: 8px; }
+.inspect label { display: grid; gap: 5px; font-size: 11px; color: var(--muted-foreground); }
+.inspect select { color: var(--foreground); background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; max-width: 150px; min-height: 32px; }
+.selectedDetail { flex: 1; min-width: 240px; padding-left: 10px; border-left: 1px solid var(--border); }
+.detailCard { display: grid; gap: 6px; font-variant-numeric: tabular-nums; }
+.detailHeading { display: grid; gap: 3px; }
+.detailHeading strong { font-size: 12px; text-transform: capitalize; }
+.detailHeading span, .detailCard > small { font-size: 11px; color: var(--muted-foreground); }
+.detailPercent { display: flex; align-items: baseline; gap: 8px; }
+.detailPercent b { font-size: 21px; line-height: 1; font-weight: 750; letter-spacing: -.03em; }
+.detailPercent > span { font-size: 11px; color: var(--muted-foreground); }
+.detailNumbers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; }
+.detailNumbers dt { font-size: 10px; color: var(--muted-foreground); }
+.detailNumbers dd { font-size: 14px; font-weight: 700; margin: 3px 0 0; }
+.selectedDetail .detailCard { grid-template-columns: 1fr auto 1.2fr; align-items: center; gap: 3px 12px; }
+.selectedDetail .progress { display: none; }
+.selectedDetail .detailNumbers { grid-column: 3; grid-row: 1; }
+.selectedDetail .detailCard > small { grid-column: 1 / -1; }
+.tooltip { position: fixed; inset: auto; margin: 0; width: 228px; max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); overflow: auto; box-sizing: border-box; background: var(--card); color: var(--foreground); border: 1px solid var(--border); border-radius: 8px; padding: 10px; box-shadow: 0 12px 40px #00000038; }
+@container (max-width: 680px) {
+  .overview { grid-template-columns: minmax(0, 1fr); }
+  .calendar { width: 100%; box-sizing: border-box; }
+  .calendarDay { min-height: 40px; }
+  .calendarGrid { gap: 3px; }
+}
+@container (max-width: 450px) {
+  .summary { grid-template-columns: 1.1fr 1fr 1fr; }
+  .summary span { font-size: 10px; }
+  .summary > div { padding: 5px; }
+  .summary b { font-size: 18px; }
+  .hourPanel, .calendar, .map { padding: 10px; }
+  .calendarGrid { gap: 3px; }
+  .date { font-size: 10px; }
+  .dayPercent { font-size: 12px; }
+  .window .root .calendarDay { padding: 2px 1px 5px; }
+  .selectedDetail { min-width: 0; flex-basis: 100%; border-left: 0; border-top: 1px solid var(--border); padding: 7px 0 0; }
+  .selectedDetail .detailCard { grid-template-columns: 1fr auto; }
+  .selectedDetail .detailNumbers { grid-column: 1 / -1; grid-row: auto; }
+  .legendHint { margin-left: 0; }
 }
 @media (pointer: coarse) {
   .tabs button, .mode button, .inspect select { min-height: 44px; }
-  .calendarDay { min-height: 44px; }
   .inspect select { font-size: 16px; }
 }
+
+.header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; }
+.header .topline { gap: 6px; }
+.calendar { background: color-mix(in srgb, #eab308 17%, var(--card)); }
+.summary > div:last-child { border-right: 0; }

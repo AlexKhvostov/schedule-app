@@ -11,6 +11,10 @@ for (const theme of ["dark", "light"]) {
     await page.getByRole("button", { name: "Войти для проверки" }).click();
     const slot = page.locator('[data-slot][data-mark="PL"]').first();
     const tip = page.locator(".v2-opt-tip");
+    // The dense Demo may place the first mark outside the viewport. Finish
+    // auto-scroll before opening a tooltip, which intentionally closes on scroll.
+    await slot.scrollIntoViewIfNeeded();
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     await slot.click({ button: "right" });
     const button = tip.getByRole("button", { name: "История", exact: true });
     const box = (await button.boundingBox())!;
@@ -81,7 +85,10 @@ test("slot history is translated in English", async ({ page }) => {
   await page.getByRole("button", { name: "EN", exact: true }).click();
   await page.getByRole("tab", { name: /Demo/ }).click();
   await page.getByRole("button", { name: "Open test session" }).click();
-  await page.locator('[data-slot][data-mark="PL"]').first().click({ button: "right" });
+  const slot = page.locator('[data-slot][data-mark="PL"]').first();
+  await slot.scrollIntoViewIfNeeded();
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await slot.click({ button: "right" });
   await page.locator(".v2-opt-tip").getByRole("button", { name: "History", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Slot history", exact: true });
   await expect(dialog.locator("th")).toHaveText(["Date & time", "Mark", "Action", "Author"]);

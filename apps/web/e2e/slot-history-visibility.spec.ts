@@ -21,6 +21,10 @@ for (const theme of ["dark", "light"]) {
     await reader.getByRole("button", { name: "Войти для проверки" }).click();
     const slot = reader.locator('[data-slot][data-mark="PL"]').first();
     const history = reader.locator(".v2-opt-tip").getByRole("button", { name: "История", exact: true });
+    // The dense Demo may place the first mark outside the viewport. Finish
+    // auto-scroll before opening a tooltip, which intentionally closes on scroll.
+    await slot.scrollIntoViewIfNeeded();
+    await reader.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     await slot.click({ button: "right" });
     await expect(reader.locator(".v2-opt-tip")).toBeVisible();
     await expect(history).toHaveCount(0);

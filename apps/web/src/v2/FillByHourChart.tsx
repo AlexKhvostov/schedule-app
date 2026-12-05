@@ -3,6 +3,7 @@ import { type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { pctLabel, type FieldFill } from "../schedule/analytics";
 import { formatLimit, limitTone } from "../schedule/capacity";
+import { fillStyle } from "./analytics/fillAppearance";
 
 function slotSpan(half: number) {
   const start = Math.floor(half / 2) * 60 + (half % 2 ? 30 : 0);
@@ -46,7 +47,7 @@ export function FillByHourChart({
                 <span
                   key={half}
                   className="v2-opt-fill-col"
-                  style={{ ["--p" as string]: String(value) }}
+                  style={{ ["--p" as string]: String(value), ...fillStyle({ seats: 1, taken: value }) }}
                   title={`${slotSpan(half)} CET · ${pctLabel(value)}`}
                 >
                   {half % 4 === 0 ? <em>{Math.round(value * 100)}</em> : null}

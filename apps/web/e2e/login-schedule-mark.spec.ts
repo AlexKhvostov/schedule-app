@@ -255,13 +255,20 @@ test("current-month view ranges persist and hide-past has priority", async ({ pa
 });
 
 test("separate working-hour blocks crop the schedule and survive reload", async ({ page }) => {
+  // This drag scenario needs a free midday slot, independent of the Demo showcase.
+  await page.addInitScript(() => {
+    const key = "v2-demo-schedule-v1";
+    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({
+      "2026-09:nitro:50": { days: 30, cells: [] },
+    }));
+  });
   await page.goto("/");
   await page.getByRole("tab", { name: /Демо/ }).click();
   await page.getByRole("button", { name: "Войти для проверки" }).click();
   await page.getByTitle("Редактирование").click();
   const hiddenOwnCandidate = page.locator('[data-slot][data-half="24"]:not(.is-past):not(.is-lock):not(.is-on)').first();
-  await hiddenOwnCandidate.click();
   const hiddenOwnDay = await hiddenOwnCandidate.getAttribute("data-day");
+  await hiddenOwnCandidate.click();
   await page.getByTitle("Редактирование").click();
   await page.getByTitle("Настройки").click();
 
@@ -805,7 +812,7 @@ test("auxiliary schedule windows keep N/E separate without doubling physical hou
   await expect(analytics.locator("[data-fill-pair]")).toHaveAttribute("data-fill-pair", "nitro:50");
   await analytics.getByRole("tab", { name: "E50" }).click();
   await expect(analytics.locator("[data-fill-pair]")).toHaveAttribute("data-fill-pair", "regular:50");
-  await page.getByRole("button", { name: "Аналитика", exact: true }).click();
+  await analytics.getByRole("button", { name: "close", exact: true }).click();
 
   await page.getByRole("button", { name: "Игроки", exact: true }).click();
   const peopleTable = page.locator(".v2-people-table");
@@ -1076,6 +1083,13 @@ test("table presets drive new marks, stay frozen and survive a demo user switch"
 });
 
 test("merged marks keep real half-hour editing and split at an edge or in the middle", async ({ page }) => {
+  // Keep merge boundaries independent of neighbouring Demo showcase marks.
+  await page.addInitScript(() => {
+    const key = "v2-demo-schedule-v1";
+    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({
+      "2026-09:nitro:50": { days: 30, cells: [] },
+    }));
+  });
   await page.goto("/#admin-schedule");
   await page.getByRole("tab", { name: /Демо/ }).click();
   await page.locator(".v2-dev-login select").selectOption("RP-415");

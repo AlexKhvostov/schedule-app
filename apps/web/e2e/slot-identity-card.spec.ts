@@ -17,6 +17,10 @@ for (const theme of ["dark", "light"]) {
     await page.getByRole("tab", { name: /Демо/ }).click();
     await page.getByRole("button", { name: "Войти для проверки" }).click();
     const slot = page.locator('[data-slot][data-mark="PL"]').first();
+    // The dense Demo may place the first mark outside the viewport. Finish
+    // auto-scroll before opening a tooltip, which intentionally closes on scroll.
+    await slot.scrollIntoViewIfNeeded();
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     await slot.click({ button: "right" });
     const tip = page.locator('.v2-opt-tip');
     await expect(tip.locator('.v2-opt-tip-person > b')).toHaveText('Рома');
@@ -54,6 +58,8 @@ for (const theme of ["dark", "light"]) {
     await page.setViewportSize({ width: 1280, height: 844 });
     await page.reload();
     await expect(slot).toBeVisible();
+    await slot.scrollIntoViewIfNeeded();
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     await slot.click({ button: 'right' });
     await expect(tip).toBeVisible();
     await expect(tip.locator('.v2-opt-tip-person > b')).toHaveCount(0);

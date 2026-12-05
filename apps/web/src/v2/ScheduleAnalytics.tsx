@@ -6,7 +6,7 @@ import { buildFillReport, fillRatio, type FillCount } from "../schedule/fillRepo
 import { monthTitle, weekdayShort } from "../schedule/formatDate";
 import { FillByHourChart } from "./FillByHourChart";
 import { FillHeatmap } from "./analytics/FillHeatmap";
-import { fillClass, fillStyle } from "./analytics/fillAppearance";
+import { fillCellLabel, fillClass, fillStyle } from "./analytics/fillAppearance";
 import { PairLabel } from "./PairLabel";
 import { V2Float } from "./V2Float";
 import type { VariantGridItem } from "./variantSchedule";
@@ -37,27 +37,29 @@ function AnalyticsWindow(props: Omit<ScheduleAnalyticsProps, "open">) {
     setSelected(key);
     try { localStorage.setItem(PAIR_KEY, key); } catch { /* Preferences are optional. */ }
   };
-  return <V2Float title={t("schedule.analyticsTitle")} x={props.x} y={props.y} width={920}
+  return <V2Float title={t("schedule.analyticsTitle")} x={props.x} y={props.y} width={1040}
     z={props.z} compact role="dialog" className={styles.window}
     onMove={props.onMove} onFocus={props.onFocus} onClose={props.onClose}>
     <div className={`v2-analytics ${styles.root}`}>
-      <div className={styles.topline}>
-        <strong>{monthTitle(props.year, props.monthIndex, i18n.language)}</strong>
-        <span>{t("schedule.fillReport.monthScope")}</span>
+      <div className={styles.header}>
+        <div className={styles.topline}>
+          <strong>{monthTitle(props.year, props.monthIndex, i18n.language)}</strong>
+          <span>{t("schedule.fillReport.monthScope")}</span>
+        </div>
+        {props.items.length > 1 ? <div className={styles.tabs} role="tablist" aria-label={t("schedule.fillReport.pairs")}>
+          {props.items.map((item, index) => <button key={item.key} type="button" role="tab"
+            id={`${id}-tab-${index}`} aria-selected={item.key === active?.key} aria-controls={`${id}-panel`}
+            tabIndex={item.key === active?.key ? 0 : -1} onClick={() => choose(item.key)}
+            onKeyDown={event => {
+              const next = event.key === "ArrowRight" ? (index + 1) % props.items.length
+                : event.key === "ArrowLeft" ? (index + props.items.length - 1) % props.items.length
+                : event.key === "Home" ? 0 : event.key === "End" ? props.items.length - 1 : -1;
+              if (next < 0) return;
+              event.preventDefault(); choose(props.items[next].key);
+              document.getElementById(`${id}-tab-${next}`)?.focus();
+            }}><PairLabel label={item.label} /></button>)}
+        </div> : active ? <div className={styles.singlePair}><PairLabel label={active.label} /></div> : null}
       </div>
-      {props.items.length > 1 ? <div className={styles.tabs} role="tablist" aria-label={t("schedule.fillReport.pairs")}>
-        {props.items.map((item, index) => <button key={item.key} type="button" role="tab"
-          id={`${id}-tab-${index}`} aria-selected={item.key === active?.key} aria-controls={`${id}-panel`}
-          tabIndex={item.key === active?.key ? 0 : -1} onClick={() => choose(item.key)}
-          onKeyDown={event => {
-            const next = event.key === "ArrowRight" ? (index + 1) % props.items.length
-              : event.key === "ArrowLeft" ? (index + props.items.length - 1) % props.items.length
-              : event.key === "Home" ? 0 : event.key === "End" ? props.items.length - 1 : -1;
-            if (next < 0) return;
-            event.preventDefault(); choose(props.items[next].key);
-            document.getElementById(`${id}-tab-${next}`)?.focus();
-          }}><PairLabel label={item.label} /></button>)}
-      </div> : active ? <strong><PairLabel label={active.label} /></strong> : null}
       {props.stale && !props.loading && !props.failed && <p className={styles.notice} role="status">{t("schedule.fillReport.stale")}</p>}
       <div id={`${id}-panel`} role={props.items.length > 1 ? "tabpanel" : undefined}
         aria-labelledby={props.items.length > 1 ? `${id}-tab-${props.items.indexOf(active)}` : undefined}>
@@ -85,27 +87,30 @@ const ActiveReport = memo(function ActiveReport({ item, capacity, year, monthInd
       <div className={styles.hourPanel}>
         <FillByHourChart limit={item.limit} label={item.label} heading={t("schedule.fillByHour")}
           cols={cols} fill={{ ...report.total, pct: fillRatio(report.total) ?? 0 }} />
-        <p className={styles.caption}>{t("schedule.fillReport.hourHint")}</p>
-        <div className={styles.totals}>
-          <span>{t("schedule.fillReport.takenHours")} <b>{(report.total.taken / 2).toLocaleString(i18n.language)}</b></span>
-          <span>{t("schedule.fillReport.freeHours")} <b>{((report.total.seats - report.total.taken) / 2).toLocaleString(i18n.language)}</b></span>
+        <div className={styles.summary}>
+          <div className={styles.summaryMain} style={fillStyle(report.total)}><span>{t("schedule.fillReport.monthOccupancy")}</span><b>{label(report.total)}</b><div className={styles.progress} aria-hidden="true"><i /></div></div>
+          <div><span>{t("schedule.fillReport.takenHours")}</span><b>{(report.total.taken / 2).toLocaleString(i18n.language)}</b></div>
+          <div><span>{t("schedule.fillReport.freeHours")}</span><b>{((report.total.seats - report.total.taken) / 2).toLocaleString(i18n.language)}</b></div>
         </div>
+        <p className={styles.caption}>{t("schedule.fillReport.hourHint")}</p>
       </div>
       <section className={styles.calendar} aria-label={t("schedule.fillReport.calendar")}>
         <h3>{t("schedule.fillReport.calendar")}</h3>
+        <p className={styles.caption}>{t("schedule.fillReport.calendarHint")}</p>
         <div className={styles.calendarGrid}>
           {weekdays.map(w => <span key={`w${w}`} className={styles.weekday}>{weekdayShort(w, i18n.language)}</span>)}
           {Array.from({ length: (report.days[0].weekday + 6) % 7 }, (_, index) => <span key={`blank${index}`} />)}
           {report.days.map(row => <button type="button" key={row.day} className={`${styles.calendarDay} ${fillClass(row.total)}`}
-            style={fillStyle(row.total)} title={t("schedule.fillReport.dayHint", { day: row.day, pct: label(row.total), taken: row.total.taken, seats: row.total.seats })}
+            style={fillStyle(row.total)} aria-pressed={mode === "month" && day === row.day - 1}
             aria-label={t("schedule.fillReport.dayHint", { day: row.day, pct: label(row.total), taken: row.total.taken, seats: row.total.seats })}
             onClick={() => { setMode("month"); setDay(row.day - 1); }}>
-            <span>{row.day}</span><small>{label(row.total)}</small>
+            <span className={styles.date}>{row.day}</span><small className={styles.dayPercent}>{row.total.seats ? `${fillRatio(row.total) === 1 ? "100" : fillCellLabel(row.total)}%` : "—"}</small>
+            <span className={styles.dayBar} aria-hidden="true"><i /></span>
           </button>)}
         </div>
       </section>
     </div>
-    <FillHeatmap report={report} mode={mode} onModeChange={setMode} day={day} onDayChange={setDay} />
+    <FillHeatmap key={`${item.key}:${year}:${monthIndex}`} report={report} mode={mode} onModeChange={setMode} day={day} onDayChange={setDay} year={year} monthIndex={monthIndex} />
     {report.outsideCapacity > 0 && <p className={styles.notice}>{t("schedule.fillReport.outside", { count: report.outsideCapacity })}</p>}
     <p className={styles.caption}>{t("schedule.fillReport.note")}</p>
   </div>;

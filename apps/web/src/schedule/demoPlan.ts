@@ -1,7 +1,8 @@
+import { hoursOf, loadCapacity, weekdayOf } from "./capacity";
 import { MARK_CATALOG, MARK_FG_DEFAULT } from "./markCatalog";
 import { ME, type Mark } from "./marks";
 import { limitsOfKind, loadMembers } from "./members";
-import { emptyMonth, type Occupancy } from "./plan";
+import { capFor, emptyMonth, type Occupancy } from "./plan";
 
 function demoMark(member: ReturnType<typeof loadMembers>[number]): Mark {
   return {
@@ -20,23 +21,31 @@ function demoMark(member: ReturnType<typeof loadMembers>[number]): Mark {
 
 export function demoMonthPlan(year: number, monthIndex: number, variant: "nitro" | "regular", limit: string): Occupancy {
   const grid = emptyMonth(year, monthIndex);
-  const now = new Date();
-  const anchor = now.getFullYear() === year && now.getMonth() === monthIndex ? now.getDate() - 1 : 2;
   const people = loadMembers().filter((member) => {
     if (!member.appAccess || member.status !== "active" || !member.mark.t) return false;
     const play = member.plays?.find((item) => item.roomId === "winamax");
     return play ? limitsOfKind(play, variant).some((item) => item === limit) : member.limits.includes(limit);
   });
 
-  people.forEach((member, index) => {
-    const day = Math.min(grid.length - 1, Math.max(0, anchor + (index % 5) - 2));
-    const start = 18 + ((index * 5) % 22);
-    const length = 3 + (index % 4);
-    const mark = demoMark(member);
-    for (let half = start; half < Math.min(48, start + length); half += 1) {
-      const level = grid[day][half][0] ? 1 : 0;
-      grid[day][half][level] = { ...mark };
-    }
+  // Seed only the local Demo fallback; saved edits continue to take precedence.
+  const capacity = loadCapacity(variant);
+  const pairOffset = Number(limit) + (variant === "regular" ? 3 : 0);
+  grid.forEach((day, dayIndex) => {
+    const weekday = weekdayOf(year, monthIndex, dayIndex + 1);
+    const hours = hoursOf(capacity, limit, dayIndex + 1, weekday);
+    day.forEach((cell, half) => {
+      const hour = Math.floor(half / 2);
+      // Quiet nights, varied daytime sessions, a consistent fully booked evening peak.
+      const phase = (Math.floor(half / 4) + weekday + pairOffset) % 5;
+      const ratio = hour < 6 ? 0 : hour >= 18 && hour < 20 ? 1 : phase / 4;
+      const seats = capFor(half, hours);
+      const rounding = ((dayIndex * 7 + half + pairOffset) % 4) / 4;
+      const taken = Math.min(seats, people.length, Math.floor(seats * ratio + rounding));
+      for (let level = 0; level < taken; level++) {
+        const member = people[(dayIndex + Math.floor(half / 4) + level) % people.length];
+        cell[level] = demoMark(member);
+      }
+    });
   });
   return grid;
 }
