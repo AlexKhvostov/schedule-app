@@ -148,9 +148,13 @@
   .hourPanel, .calendar, .map { padding: 6px; }
   .root, .report { gap: 4px; }
   .caption { font-size: 10px; line-height: 1.3; }
-  .hourPanel :global(.v2-opt-fill), .hourPanel :global(.v2-opt-fill-axis) { height: 60px; }
+  .hourPanel :global(.v2-opt-fill), .hourPanel :global(.v2-opt-fill-axis) { height: 80px; }
   .window .root .calendarDay { grid-template-columns: 12px minmax(0, 1fr); column-gap: 3px; min-height: 20px; padding: 2px 1px 4px; }
   .calendarDay .date { font-size: 8px; }
   .calendarDay .dayPercent { font-size: 11px; }
-  .summary > div { gap: 1px; }
+  .summary > div { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; padding: 3px 7px; }
+  .summary span { font-size: 10px; }
+  .summary b { flex-shrink: 0; font-size: 14px; }
+  .summary > .summaryTrack { display: block; padding: 0 7px 3px; }
+  .summaryTrack .progress { height: 5px; }
 }
