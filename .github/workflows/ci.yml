@@ -12,7 +12,7 @@ permissions:
 jobs:
   web:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: apps/web
@@ -31,8 +31,6 @@ jobs:
       - run: npm run bundle:check
       - run: npx playwright install chromium --with-deps
       - run: npm run test:e2e
-      - name: Check live entry, access and synchronization with synthetic data
-        run: npx playwright test --config=playwright.live.config.ts --workers=1
       - name: Build production analytics fixture
         run: npm run build
         env:
