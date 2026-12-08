@@ -42,7 +42,8 @@ test("late access response cannot replace the next brush permissions", async ({ 
   await expect(async () => { await target.click(); expect(state.writes).toHaveLength(1); }).toPass();
   expect(state.writes[0].p_member_id).toBe("member-2");
   await expect(target).toHaveAttribute("data-mark", /CC/);
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  // The hover card is also a dialog; only the access/limit warning is forbidden.
+  await expect(page.getByRole("dialog", { name: "Лимит не выбран в кабинете", exact: true })).toHaveCount(0);
 });
 
 test("access and play query failures block writes and selecting the same brush retries", async ({ page }) => {

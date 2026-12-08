@@ -1,9 +1,10 @@
+import { entryFixture } from "./entryFixture";
 import { expect, test } from "@playwright/test";
 import { fixture } from "./scheduleLiveFixture";
 
 test("distance editor preserves input on a failed write and submits only once", async ({ page }, testInfo) => {
   await fixture(page);
-  await page.route("**/rpc/member_access_context", route => route.fulfill({ json: { isRoot: true, permissions: [], hasRequiredRole: true } }));
+  await page.route("**/rpc/load_member_entry", route => route.fulfill({ json: entryFixture({ isRoot: true, permissions: [] }) }));
   await page.route("**/rest/v1/rooms*", route => route.fulfill({ json: [{ slug: "winamax", title: "Winamax" }] }));
   await page.route("**/rest/v1/distance_entries*", route => route.fulfill({ json: [{ month_start: "2026-10-01" }] }));
   await page.route("**/rest/v1/club_settings*", route => route.fulfill({ json: { required_discord_role_id: "rp" } }));
@@ -58,7 +59,7 @@ test("distance editor preserves input on a failed write and submits only once", 
 
 test("distance control preserves each external ID and allows choosing an additional ID", async ({ page }) => {
   await fixture(page);
-  await page.route("**/rpc/member_access_context", route => route.fulfill({ json: { isRoot: true, permissions: [], hasRequiredRole: true } }));
+  await page.route("**/rpc/load_member_entry", route => route.fulfill({ json: entryFixture({ isRoot: true, permissions: [] }) }));
   await page.route("**/rest/v1/rooms*", route => route.fulfill({ json: [{ slug: "winamax", title: "Winamax" }] }));
   await page.route("**/rest/v1/distance_entries*", route => route.fulfill({ json: [{ month_start: "2026-10-01" }] }));
   await page.route("**/rest/v1/club_settings*", route => route.fulfill({ json: { required_discord_role_id: "rp" } }));

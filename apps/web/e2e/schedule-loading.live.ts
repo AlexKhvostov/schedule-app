@@ -2,6 +2,7 @@ import { realtimeFixture } from "./realtimeFixture";
 import { expect, test, type Page } from "@playwright/test";
 import { configurationFixture, revisionsFixture } from "./configurationFixture";
 import { LIMIT_OPTIONS } from "../src/schedule/capacity";
+import { entryFixture } from "./entryFixture";
 
 function gate() {
   let release!: () => void;
@@ -31,6 +32,7 @@ async function fixture(page: Page, failSecondPage = false) {
     const headers = { "access-control-expose-headers": "Content-Range" };
     const reply = (body: unknown) => route.fulfill({ json: body, headers });
     if (path === "/auth/v1/user") return reply(user);
+    if (path.endsWith("/rpc/load_member_entry")) return reply(entryFixture({ id: member.id, publicCode: "fixture", nick: "fixture", markTag: "AB", isRoot: true, permissions: [] }, user.id));
     if (path.endsWith("/rpc/member_access_context")) return reply({ isRoot: true, permissions: [], hasRequiredRole: true });
     if (path.endsWith("/rpc/load_schedule_configuration")) return reply(configuration);
     if (path.endsWith("/rpc/load_schedule_versions")) return reply(revisions);

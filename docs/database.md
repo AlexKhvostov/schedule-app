@@ -1,5 +1,13 @@
 # База данных
 
+## Подготовлено 8 декабря 2026: снимок собственного входа
+
+Новая аддитивная миграция [20261208104515](../supabase/migrations/20261208104515_consolidated_member_entry.sql) пока локальна. `public.load_member_entry()` — STABLE SECURITY INVOKER, без параметров, только для authenticated; возвращает `authUserId/member/discordCheck/requestStatus`. Публичные таблицы читаются с текущими RLS, `member_access_context()` остаётся источником прав и исключения root. Карточка всегда отбирается по `auth.uid()`, заявка — по тому же владельцу. Новых записей, индексов, политик и широких table grants нет.
+
+`entry_private.verified_discord_id()` — узкий STABLE SECURITY DEFINER с пустым search_path: проверяет существование текущего Auth-пользователя, читает только его подтверждённую Discord identity, отклоняет неоднозначность. Схема не добавляется к exposed schemas; anon/PUBLIC не имеют доступа, authenticated имеет usage/execute. Никакого ID из аргументов или user_metadata. Внешний RPC и helper не заменяют серверную авторизацию операций записи.
+
+[SQL-контракт](../supabase/tests/member_entry.sql) проверяет собственника, подмену metadata, отсутствие/удаление Auth, ACL, блокировку, потерю роли/присутствия, заявку без создания карточки и root. Он добавлен в CI вместе с lint схемы `entry_private`.
+
 ## Настройка видимости истории — 28 ноября 2026
 
 [Миграция show_slot_history](../supabase/migrations/20261128172052_show_slot_history.sql) добавляет schedule_settings.show_slot_history boolean NOT NULL DEFAULT true и точечный UPDATE для authenticated. Прежние RLS schedule_settings_update и триггер schedule_settings_stamp проверяют schedule.manage. Явный allowlist load_schedule_configuration дополнен одним полем, остальные поля и guard сохранены. Существующий app_config_changed обновляет версию и Broadcast при записи. slot_history и запись occupancy_events не меняются. Контракт slot_history.sql проверяет default/grants, запрет записи обычному читателю, запись управляющего и получение флага через общий пакет. Миграция установлена в общей Working-базе после успешного полного CI; прежняя строка настроек до пользовательской проверки совпала по контрольному отпечатку. [Состояние выпуска](../memory/tasks/2026-11-28-slot-history-visibility.md).

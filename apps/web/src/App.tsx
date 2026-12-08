@@ -85,16 +85,22 @@ function AppContent() {
     });
     recovery.current = controller;
     const offChanges = subscribeAppChanges(change => {
-      if (change.domain === "access") controller.invalidate();
+      // Reuse one verified profile across screens; refresh it on semantic
+      // identity/mark changes too, without a second read in the schedule.
+      if (change.domain === "access" || change.domain === "directory") controller.invalidate();
     });
     void controller.check();
     // Defer Supabase calls outside the auth callback's session lock.
     let authEvent: ReturnType<typeof setTimeout> | undefined;
-    const { data } = db.auth.onAuthStateChange((event) => {
+    let authAccount: string | undefined;
+    const { data } = db.auth.onAuthStateChange((event, nextSession) => {
+      const nextAccount = nextSession?.user.id;
+      if (event === "SIGNED_IN" && authAccount && nextAccount !== authAccount) controller.signedOut();
+      if (nextAccount) authAccount = nextAccount;
       if (event === "SIGNED_IN" || event === "USER_UPDATED" || (event === "TOKEN_REFRESHED" && controller.state.unavailable)) {
         clearTimeout(authEvent); authEvent = setTimeout(() => void controller.check(), 0);
       }
-      if (event === "SIGNED_OUT") { clearTimeout(authEvent); controller.signedOut(); }
+      if (event === "SIGNED_OUT") { authAccount = undefined; clearTimeout(authEvent); controller.signedOut(); }
     });
     const resume = () => {
       if (document.visibilityState === "visible" && controller.state.unavailable) void controller.check();

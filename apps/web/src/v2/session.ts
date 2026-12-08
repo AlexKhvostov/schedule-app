@@ -16,6 +16,7 @@ export type Session = {
   markTag?: string | null;
   markBg?: string;
   markFg?: string;
+  tables?: number;
   avatarUrl?: string | null;
 };
 
@@ -45,6 +46,7 @@ export function readSession(): Session | null {
       markTag: parsed.markTag ?? null,
       markBg: parsed.markBg,
       markFg: parsed.markFg,
+      tables: parsed.tables,
       avatarUrl: parsed.avatarUrl ?? null,
     };
   } catch {

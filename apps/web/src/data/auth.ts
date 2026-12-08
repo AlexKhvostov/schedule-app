@@ -24,12 +24,6 @@ export type LiveMember = {
   hasRequiredRole: boolean;
 };
 
-function viaOf(provider?: string | null): AuthVia {
-  if (provider === "google") return "google";
-  if (provider === "email") return "email";
-  return "discord";
-}
-
 function roleOf(isRoot: boolean, permissions: string[]): AppRole {
   if (isRoot) return "root";
   if (permissions.includes("admin.people")) return "admin";
@@ -42,20 +36,6 @@ type DiscordCheck = {
   error?: string;
 };
 
-function discordIdOf(user: {
-  identities?: Array<{ provider?: string; id?: string; identity_data?: Record<string, unknown> }>;
-  user_metadata?: Record<string, unknown>;
-}) {
-  const identity = user.identities?.find((item) => item.provider === "discord");
-  return String(
-    identity?.identity_data?.provider_id ??
-      identity?.identity_data?.sub ??
-      identity?.id ??
-      user.user_metadata?.provider_id ??
-      "",
-  );
-}
-
 export function markFreshDiscordLogin() {
   if (typeof sessionStorage !== "undefined") sessionStorage.setItem(FRESH_DISCORD_LOGIN_KEY, "1");
 }
@@ -65,31 +45,6 @@ function takeFreshDiscordLogin() {
   const fresh = sessionStorage.getItem(FRESH_DISCORD_LOGIN_KEY) === "1";
   sessionStorage.removeItem(FRESH_DISCORD_LOGIN_KEY);
   return fresh;
-}
-
-async function checkDiscordSnapshot(user: Parameters<typeof discordIdOf>[0], signal: AbortSignal): Promise<DiscordCheck | null> {
-  const db = getSupabase();
-  const discordId = discordIdOf(user);
-  if (!db || !discordId) return null;
-  const [memberResult, settingsResult] = await Promise.all([
-    db.from("discord_members").select("present,roles").eq("discord_id", discordId).abortSignal(signal).maybeSingle(),
-    db.from("club_settings").select("required_discord_role_id").eq("id", true).abortSignal(signal).maybeSingle(),
-  ]);
-  signal.throwIfAborted();
-  if (memberResult.error) throw memberResult.error;
-  if (settingsResult.error) throw settingsResult.error;
-  const member = memberResult.data, settings = settingsResult.data;
-  if (!settings) throw new Error("missing-club-settings");
-  const roles = Array.isArray(member?.roles) ? member.roles : [];
-  const requiredRoleId = settings?.required_discord_role_id;
-  return {
-    present: Boolean(member?.present),
-    hasRequiredRole: Boolean(
-      member?.present &&
-        requiredRoleId &&
-        roles.some((role) => typeof role === "object" && role !== null && "id" in role && role.id === requiredRoleId),
-    ),
-  };
 }
 
 export async function checkMyDiscordMember(): Promise<DiscordCheck | null> {
@@ -125,77 +80,69 @@ export async function sendPasswordReset(email: string) {
   return { error: error?.message ?? null };
 }
 
-async function loadLiveMemberForAuthUser(authUserId: string, signal = new AbortController().signal): Promise<LiveMember | null> {
-  const db = getSupabase();
-  if (!db) return null;
-  const { data: member, error: memberError } = await db
-    .from("members")
-    .select("id, public_code, access_status, mark_tag, mark_bg, mark_fg, tables")
-    .eq("auth_user_id", authUserId)
-    .abortSignal(signal).maybeSingle();
-  signal.throwIfAborted();
-  if (memberError) throw memberError;
-  if (!member) return null;
-  // Both reads depend on the verified user/member, not on each other.
-  const [{ data: ident, error: identError }, { data: context, error: contextError }] = await Promise.all([
-    db.from("identities")
-      .select("provider, provider_uid, username, display_name, guild_nick, avatar_url")
-      .eq("member_id", member.id)
-      .abortSignal(signal).maybeSingle(),
-    db.rpc("member_access_context").abortSignal(signal),
-  ]);
-  signal.throwIfAborted();
-  if (identError) throw identError;
-  if (contextError) throw contextError;
-  if (!context || !Array.isArray(context.permissions)) throw new Error("missing-access-context");
-  const accessContext = (context ?? {}) as {
-    permissions?: string[];
-    isRoot?: boolean;
-    blockReason?: LiveMember["blockReason"];
-    hasRequiredRole?: boolean;
-  };
-  const permissions = Array.isArray(accessContext.permissions) ? accessContext.permissions : [];
-  const isRoot = Boolean(accessContext.isRoot);
-  const { data: discord, error: discordError } = ident?.provider_uid
-    ? await db
-        .from("discord_members")
-        .select("guild_nick, global_name, username, avatar_url")
-        .eq("discord_id", ident.provider_uid)
-        .abortSignal(signal).maybeSingle()
-    : { data: null, error: null };
-  signal.throwIfAborted();
-  if (discordError) throw discordError;
-  const nick =
-    discord?.global_name ||
-    ident?.display_name ||
-    discord?.username ||
-    ident?.username ||
-    member.public_code;
+type MemberEntrySnapshot = {
+  authUserId: string;
+  member: LiveMember | null;
+  discordCheck: DiscordCheck | null;
+  requestStatus: "open" | "dismissed" | null;
+};
+
+function record(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** Validate the complete response before it can grant access or trigger creation. */
+function parseEntrySnapshot(value: unknown, authUserId: string): MemberEntrySnapshot {
+  if (!record(value) || value.authUserId !== authUserId ||
+      ![null, "open", "dismissed"].includes(value.requestStatus as string | null)) {
+    throw new Error("invalid-entry-snapshot");
+  }
+  const check = value.discordCheck;
+  if (check !== null && (!record(check) || typeof check.present !== "boolean" || typeof check.hasRequiredRole !== "boolean")) {
+    throw new Error("invalid-entry-discord-check");
+  }
+  const m = value.member;
+  if (m !== null && (!record(m) || typeof m.id !== "string" || !m.id || typeof m.publicCode !== "string" ||
+      !["active", "blocked", "pending"].includes(m.access as string) || typeof m.nick !== "string" ||
+      !["discord", "google", "email"].includes(m.via as string) || typeof m.isRoot !== "boolean" ||
+      typeof m.hasRequiredRole !== "boolean" || !Array.isArray(m.permissions) ||
+      !m.permissions.every(p => typeof p === "string") ||
+      ![null, "manual", "discord_left", "missing_redparty"].includes(m.blockReason as string | null) ||
+      !(m.markTag === null || typeof m.markTag === "string") || typeof m.markBg !== "string" ||
+      typeof m.markFg !== "string" || !Number.isInteger(m.tables) || Number(m.tables) < 1 || Number(m.tables) > 30 ||
+      !(m.avatarUrl === null || typeof m.avatarUrl === "string"))) {
+    throw new Error("invalid-entry-member");
+  }
+  const member = m as Omit<LiveMember, "role"> | null;
+  // Fail closed even on a malformed server response; the RPC enforces this too.
+  if (member?.access === "active" && (!member.hasRequiredRole || member.blockReason !== null)) {
+    throw new Error("inconsistent-entry-access");
+  }
   return {
-    id: member.id,
-    publicCode: member.public_code,
-    access: member.access_status === "active" ? "active" : member.access_status === "blocked" ? "blocked" : "pending",
-    markTag: member.mark_tag,
-    markBg: member.mark_bg,
-    markFg: member.mark_fg,
-    tables: member.tables,
-    nick,
-    via: viaOf(ident?.provider),
-    role: roleOf(isRoot, permissions),
-    avatarUrl: discord?.avatar_url ?? ident?.avatar_url ?? null,
-    permissions,
-    isRoot,
-    blockReason: accessContext.blockReason ?? null,
-    hasRequiredRole: Boolean(accessContext.hasRequiredRole),
+    authUserId,
+    member: member ? { ...member, role: roleOf(member.isRoot, member.permissions) } : null,
+    discordCheck: check as DiscordCheck | null,
+    requestStatus: value.requestStatus as MemberEntrySnapshot["requestStatus"],
   };
+}
+
+async function loadEntrySnapshot(authUserId: string, signal: AbortSignal): Promise<MemberEntrySnapshot> {
+  signal.throwIfAborted();
+  const db = getSupabase();
+  if (!db) throw new Error("not-configured");
+  const { data, error } = await db.rpc("load_member_entry").abortSignal(signal);
+  signal.throwIfAborted();
+  if (error) throw error;
+  return parseEntrySnapshot(data, authUserId);
 }
 
 export async function loadLiveMember(): Promise<LiveMember | null> {
   const db = getSupabase();
   if (!db) return null;
-  const { data: auth } = await db.auth.getUser();
+  const { data: auth, error } = await db.auth.getUser();
+  if (error) throw error;
   if (!auth.user) return null;
-  return loadLiveMemberForAuthUser(auth.user.id);
+  return (await loadEntrySnapshot(auth.user.id, new AbortController().signal)).member;
 }
 
 export function liveToSession(member: LiveMember): Session {
@@ -209,6 +156,7 @@ export function liveToSession(member: LiveMember): Session {
     markTag: member.markTag,
     markBg: member.markBg,
     markFg: member.markFg,
+    tables: member.tables,
     avatarUrl: member.avatarUrl,
   };
 }
@@ -238,45 +186,28 @@ export async function loadLiveEntry(signal = new AbortController().signal): Prom
   signal.throwIfAborted();
   if (authError) { if (isConfirmedAuthLoss(authError)) return { kind: "none" }; throw authError; }
   if (!auth.user) return { kind: "none" };
-  const snapshot = () => checkDiscordSnapshot(auth.user, signal);
-  let check: DiscordCheck | null;
-  let member: LiveMember | null;
   if (takeFreshDiscordLogin()) {
-    // This check can update membership/roles. Read the profile only afterwards.
-    check = await checkMyDiscordMember().then((result) => (result?.error ? snapshot() : result));
+    // This can update roles/membership. Even on its reported failure, the
+    // authoritative stored snapshot must finish before deciding access.
+    await checkMyDiscordMember();
     signal.throwIfAborted();
-    member = await loadLiveMemberForAuthUser(auth.user.id, signal);
-  } else {
-    // Restoring a session only reads the saved snapshot. Wait for BOTH checks
-    // before admitting the user, including when one service is unavailable.
-    [check, member] = await Promise.all([snapshot(), loadLiveMemberForAuthUser(auth.user.id, signal)]);
   }
-  if (!member && check?.present && check.hasRequiredRole) {
-    signal.throwIfAborted();
+  let snapshot = await loadEntrySnapshot(auth.user.id, signal);
+  if (!snapshot.member && snapshot.discordCheck?.present && snapshot.discordCheck.hasRequiredRole) {
     const { error } = await db.rpc("self_create_profile").abortSignal(signal);
-    // A disabled self-registration policy still leads to the normal request gate.
+    signal.throwIfAborted();
     if (error && !(error.code === "42501" && error.message === "self-create-disabled")) throw error;
-    member = await loadLiveMemberForAuthUser(auth.user.id, signal);
+    snapshot = await loadEntrySnapshot(auth.user.id, signal);
   }
+  const { member, discordCheck: check } = snapshot;
   if (member?.access === "active") return { kind: "member", session: liveToSession(member) };
   const meta = auth.user.user_metadata ?? {};
   const nick = String(meta.full_name || meta.custom_claims || meta.user_name || meta.name || auth.user.email || "user");
   const requestKind = member ? "restore" : "join";
-  const { data: req, error: requestError } = await db
-    .from("club_join_requests")
-    .select("id,status")
-    .in("status", ["open", "dismissed"])
-    .eq("kind", requestKind)
-    .eq("auth_user_id", auth.user.id)
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .abortSignal(signal).maybeSingle();
-  signal.throwIfAborted();
-  if (requestError) throw requestError;
   return {
     kind: "gate",
     nick,
-    requestStatus: req?.status === "open" || req?.status === "dismissed" ? req.status : null,
+    requestStatus: snapshot.requestStatus,
     requestKind,
     canRequest: Boolean((member?.hasRequiredRole ?? check?.hasRequiredRole) && (member ? member.blockReason !== "manual" : true)),
     reason: member?.blockReason ?? "not_member",

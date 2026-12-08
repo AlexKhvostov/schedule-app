@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { loadLiveMember } from "../../data/auth";
 import { isLiveData } from "../../data/config";
 import { listSchedulePlayers, markFromPlayer, type SchedulePlayer } from "../../data/players";
 import { loadMyPlays } from "../../data/plays";
@@ -8,13 +7,14 @@ import { loadMemberTablePresets, subscribeMemberTablePresets } from "../../data/
 import { ME, type Mark } from "../../schedule/marks";
 import { loadMembers, memberOfSession } from "../../schedule/members";
 import { schedulePlayPairKeys } from "../../schedule/playerScheduleLimits";
-import { readSession } from "../session";
+import { readSession, type Session } from "../session";
 import { loadTablePresetSelection, saveTablePresetSelection } from "../tablePresetSelection";
 
 export type BrushAccessState = { memberId?: string; status: "loading" | "ready" | "error" };
 
-export function useScheduleBrush({ memberId, mayActAs, editByButton, canEdit, limitMarks }: {
+export function useScheduleBrush({ memberId, selfProfile, mayActAs, editByButton, canEdit, limitMarks }: {
   memberId?: string;
+  selfProfile?: Session;
   mayActAs: boolean;
   editByButton: boolean;
   canEdit: boolean;
@@ -45,6 +45,8 @@ export function useScheduleBrush({ memberId, mayActAs, editByButton, canEdit, li
   const [tablePresetOwnerId, setTablePresetOwnerId] = useState<string>();
 
   const sessionNick = readSession()?.nick ?? "";
+  const { memberId: profileMemberId, nick: profileNick, markTag: profileTag,
+    markBg: profileBg, markFg: profileFg, tables: profileTables } = selfProfile ?? {};
 
   const selfId = memberId ?? memberOfSession(loadMembers(), { memberId, nick: sessionNick })?.id;
 
@@ -110,24 +112,27 @@ export function useScheduleBrush({ memberId, mayActAs, editByButton, canEdit, li
       });
     };
     if (isLiveData()) {
-      void loadLiveMember().then(async (member) => {
-        if (!member) return;
-        const plays = await loadMyPlays(member.id);
+      // The parent supplies the verified entry snapshot, never sessionStorage.
+      if (!memberId || profileMemberId !== memberId || profileNick === undefined) return;
+      let active = true;
+      void loadMyPlays(memberId).then((plays) => {
+        if (!active) return;
         const roomNick = plays.find((play) => play.roomId === "winamax")?.nick.trim() ?? "";
         applySelf(
           {
-            t: member.markTag ?? "",
-            discord: /^RP-/i.test(member.nick) ? "" : member.nick,
+            t: profileTag ?? "",
+            discord: /^RP-/i.test(profileNick) ? "" : profileNick,
             room: roomNick,
-            bg: member.markBg,
-            fg: member.markFg,
-            tables: member.tables,
-            memberId: member.id,
+            bg: profileBg ?? ME.bg,
+            fg: profileFg ?? ME.fg,
+            // A refreshed name/mark must not reset the user's selected preset.
+            tables: selfMarkRef.current.memberId === memberId ? selfMarkRef.current.tables : profileTables ?? ME.tables,
+            memberId,
           },
-          member.id,
+          memberId,
         );
       }).catch(() => { /* Keep the already loaded brush when profile refresh is unavailable. */ });
-      return;
+      return () => { active = false; };
     }
     const row = memberOfSession(loadMembers(), { memberId, nick: sessionNick });
     if (!row) return;
@@ -145,7 +150,7 @@ export function useScheduleBrush({ memberId, mayActAs, editByButton, canEdit, li
       markFg: row.mark.fg || "#111827",
       tables: row.tables ?? 11,
     }), row.id);
-  }, [memberId, sessionNick]);
+  }, [memberId, sessionNick, profileMemberId, profileNick, profileTag, profileBg, profileFg, profileTables]);
 
   useEffect(() => {
     if (!editByButton || canEdit) return;

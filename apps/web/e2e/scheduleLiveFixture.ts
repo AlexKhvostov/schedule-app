@@ -2,6 +2,7 @@ import { expect, type Page } from "@playwright/test";
 import { LIMIT_OPTIONS } from "../src/schedule/capacity";
 import { realtimeFixture } from "./realtimeFixture";
 import { configurationFixture, revisionsFixture } from "./configurationFixture";
+import { entryFixture } from "./entryFixture";
 
 export async function fixture(page: Page, allow = true, isRoot = false) {
   const people = ["Self", "Recipient", "Third"].map((name, index) => ({
@@ -14,6 +15,7 @@ export async function fixture(page: Page, allow = true, isRoot = false) {
   const state = { network, snapshotDelay: null as Promise<void> | null, failSnapshot: false, failRules: false, snapshotReads: 0, delay: null as Promise<void> | null, failAccess: false, failPlays: false, missing: false, rejectWrite: false, reads: 0, writes: [] as Record<string, unknown>[], slots: [] as Record<string, unknown>[] };
   const kinds = ["nitro", "regular"].flatMap(variant => LIMIT_OPTIONS.map(limit => ({ id: `${variant}-${limit}`, variant_id: variant, limit_id: limit })));
   const configuration = configurationFixture(kinds, { allow_act_as: allow });
+  const entry = entryFixture({ isRoot });
   const revisions = revisionsFixture();
   let configurationReads = 0;
   let versionReads = 0;
@@ -26,6 +28,7 @@ export async function fixture(page: Page, allow = true, isRoot = false) {
     const url = new URL(route.request().url()), path = url.pathname;
     const reply = (json: unknown) => route.fulfill({ json });
     if (path === "/auth/v1/user") return reply(user);
+    if (path.endsWith("/rpc/load_member_entry")) return reply(entry);
     if (path.endsWith("/rpc/load_schedule_configuration")) {
       configurationReads++;
       if (state.failRules) return route.fulfill({ status: 503, json: { message: "rules offline" } });

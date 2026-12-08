@@ -12,7 +12,7 @@ permissions:
 jobs:
   web:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: apps/web
@@ -31,6 +31,8 @@ jobs:
       - run: npm run bundle:check
       - run: npx playwright install chromium --with-deps
       - run: npm run test:e2e
+      - name: Check live entry, access and synchronization with synthetic data
+        run: npx playwright test --config=playwright.live.config.ts --workers=1
       - name: Build production analytics fixture
         run: npm run build
         env:
@@ -120,6 +122,8 @@ jobs:
         run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/dashboard_access.sql
       - name: Check late-created profile linking and identity ownership
         run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/profile_linking.sql
+      - name: Check consolidated entry, blocking and identity isolation
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/member_entry.sql
       - name: Check schedule filter limit RPC
         run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/schedule_filter_limits.sql
       - name: Check club palette and administrator permissions
@@ -163,7 +167,7 @@ jobs:
       - name: Check unchanged Discord roster writes and access
         run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/free_tier_discord.sql
       - name: Lint database
-        run: supabase db lint --local --schema public,external_api_private,schedule_private --level warning
+        run: supabase db lint --local --schema public,external_api_private,schedule_private,entry_private --level warning
       - name: Check external API keys, filters, completeness and quotas
         run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/external_api.sql
       - name: Check immutable API snapshot pagination

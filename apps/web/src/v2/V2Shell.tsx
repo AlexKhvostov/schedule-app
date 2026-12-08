@@ -473,12 +473,14 @@ function V2ShellContent({ session, cursor, onCursorChange, onSession, onLogout }
           )}
           {canGrid && page === "schedule" && capacityReady && (
             <V2Schedule
+              key={session.memberId ?? session.nick}
               skin="theme"
               cursor={cursor}
               onCursorChange={onCursorChange}
               capacity={capacity}
               hourLoad={hourLoad}
               memberId={session.memberId}
+              selfProfile={session}
               highlightPreferencesKey={slotHighlightStorageKey(session.memberId, isLiveData() ? supabaseUrl() : "demo")}
               canActAs={isAdmin}
               canManagePeople={canPeople}

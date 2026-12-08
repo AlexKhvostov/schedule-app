@@ -68,13 +68,14 @@ type Props = {
   hourLoad?: HourLoadMap;
   skin?: "classic" | "theme";
   memberId?: string;
+  selfProfile?: import("./session").Session;
   highlightPreferencesKey?: string | null;
   canActAs?: boolean;
   canManagePeople?: boolean;
   onKindChange?: (kind: "nitro" | "regular") => void;
 };
 
-export function V2Schedule({ cursor, onCursorChange, capacity: initialCapacity, hourLoad, skin = "theme", memberId, highlightPreferencesKey, canActAs = false, canManagePeople = false, onKindChange }: Props) {
+export function V2Schedule({ cursor, onCursorChange, capacity: initialCapacity, hourLoad, skin = "theme", memberId, selfProfile, highlightPreferencesKey, canActAs = false, canManagePeople = false, onKindChange }: Props) {
   const { t, i18n } = useTranslation();
   const isKit = skin === "theme";
   const year = cursor.getFullYear();
@@ -122,7 +123,7 @@ export function V2Schedule({ cursor, onCursorChange, capacity: initialCapacity, 
   const capacity = month.context?.capacity ?? initialCapacity;
   const { editByButton, allowOverwrite, allowActAs, lockFillQueue, countTables, mergeAdjacentSlots, showSlotHistory, deadTimeIntervals, filterLimits } = useScheduleRules({ kindsRef, setLimits, t, context: month.context });
   const brush = useScheduleBrush({
-    memberId, mayActAs: canActAs || allowActAs, editByButton, canEdit, limitMarks,
+    memberId, selfProfile, mayActAs: canActAs || allowActAs, editByButton, canEdit, limitMarks,
   });
   const { selfMark, me, actingId, actingRef, selfId, selfIdRef, accessRef, selectedPlayPairsRef, brushAccessRef, players, tablePresets, tablePresetOwnerId, actPlayers, applyActAs, loadTablePresetsForPlayer, selectTablePreset } = brush;
   const { setGridStore, busyRemote, requestedLimits, fetchKey, gridLoading, shownGridStore } = month;

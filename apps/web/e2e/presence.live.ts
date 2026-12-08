@@ -1,3 +1,4 @@
+import { entryFixture } from "./entryFixture";
 import { expect, test } from "@playwright/test";
 import { fixture } from "./scheduleLiveFixture";
 
@@ -57,6 +58,7 @@ test("Presence reuses the loaded questionnaire name and public Discord identity"
   const avatar = "https://cdn.discordapp.com/presence-avatar-fixture.png";
   await page.route(avatar, route => route.fulfill({contentType:"image/png",body:Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/lxsAAAAASUVORK5CYII=","base64")}));
   await page.route("https://schedule-fixture.supabase.co/rest/v1/profiles?**", route => route.fulfill({json:{display_name:"Имя из анкеты",extra_utc:3}}));
+  await page.route("**/rpc/load_member_entry", route => route.fulfill({json:entryFixture({ via:"discord", nick:"Публичный Discord", avatarUrl:avatar })}));
   await page.route("https://schedule-fixture.supabase.co/rest/v1/identities?**", route => route.fulfill({json:{member_id:"member-0",provider:"discord",username:"DiscordUser",display_name:"Публичный Discord",avatar_url:avatar}}));
   await page.route("https://schedule-fixture.supabase.co/rest/v1/players?**", route => route.fulfill({json:[{id:"p1",rooms:{slug:"winamax"},player_limits:[{variant_id:"nitro",limit_id:"50"}],player_nicks:[{nick:"OwnWinamax",at:"2026-11-01",source:"manual",distance_month:null}]}]}));
   await page.reload();

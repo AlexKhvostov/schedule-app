@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { fixture } from "./scheduleLiveFixture";
+import { entryFixture } from "./entryFixture";
 
 // Boot plus a bounded 15-second outage and recovery can exceed the default 30s.
 test.setTimeout(60000);
@@ -85,9 +86,7 @@ test("access revocation closes private UI even while outside the schedule", asyn
   const state = await fixture(page);
   await page.goto("/#profile");
   await expect(page.getByRole("button", { name: "На сайте", exact: true })).toBeVisible();
-  await page.route("**/rest/v1/members**", route => route.fulfill({ json: {
-    id: "member-0", public_code: "Self", access_status: "blocked", mark_tag: "AA", mark_bg: "#468ec6", mark_fg: "#fff", tables: 1,
-  } }));
+  await page.route("**/rest/v1/rpc/load_member_entry", route => route.fulfill({ json: entryFixture({ access: "blocked", blockReason: "manual", permissions: [] }) }));
   state.network.broadcast("access");
   await expect(page.getByText("Профиль заблокирован", { exact: true })).toBeVisible({ timeout: 20000 });
   await expect(page.getByRole("button", { name: "На сайте", exact: true })).not.toBeVisible();

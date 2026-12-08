@@ -1,3 +1,4 @@
+import { entryFixture } from "./entryFixture";
 import { expect, test } from "@playwright/test";
 import { fixture } from "./scheduleLiveFixture";
 import { demoPointsSource } from "../src/data/analytics/demoPoints";
@@ -8,7 +9,7 @@ test("production loads PHP reports by default and stops mounting Dashboard after
   let allowed = true;
   const requests = new Set<string>();
   await page.addInitScript(() => sessionStorage.setItem("analytics-source", "demo"));
-  await page.route("**/rest/v1/rpc/member_access_context", route => route.fulfill({ json: { isRoot: false, permissions: ["profile", ...(allowed ? ["dashboard"] : [])], hasRequiredRole: true } }));
+  await page.route("**/rest/v1/rpc/load_member_entry", route => route.fulfill({ json: entryFixture({ isRoot: false, permissions: ["profile", ...(allowed ? ["dashboard"] : [])] }) }));
   await page.route("https://dashboard.redparty.ru/api/index.php?**", async route => {
     const params = new URL(route.request().url()).searchParams;
     const name = params.get("__route")!;

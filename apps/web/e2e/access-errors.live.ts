@@ -13,6 +13,10 @@ async function gateFixture(page: Page, theme = "light", lang = "ru") {
   await page.route("https://schedule-fixture.supabase.co/**", route => {
     const path = new URL(route.request().url()).pathname;
     if (path === "/auth/v1/user") return route.fulfill({ json: user });
+    if (path.endsWith("/rpc/load_member_entry")) return route.fulfill({ json: {
+      authUserId: user.id, member: null, requestStatus: null,
+      discordCheck: { present: true, hasRequiredRole: true },
+    } });
     if (path.endsWith("/discord_members")) return route.fulfill({ json: { present: true, roles: [{ id: "rp" }] } });
     if (path.endsWith("/club_settings")) return route.fulfill({ json: { required_discord_role_id: "rp" } });
     if (path.endsWith("/rpc/self_create_profile")) return route.fulfill({ status: 403, json: { code: "42501", message: "self-create-disabled" } });
