@@ -1,8 +1,8 @@
 # База данных
 
-## Подготовлено 8 декабря 2026: снимок собственного входа
+## 8 декабря 2026: снимок собственного входа
 
-Новая аддитивная миграция [20261208104515](../supabase/migrations/20261208104515_consolidated_member_entry.sql) пока локальна. `public.load_member_entry()` — STABLE SECURITY INVOKER, без параметров, только для authenticated; возвращает `authUserId/member/discordCheck/requestStatus`. Публичные таблицы читаются с текущими RLS, `member_access_context()` остаётся источником прав и исключения root. Карточка всегда отбирается по `auth.uid()`, заявка — по тому же владельцу. Новых записей, индексов, политик и широких table grants нет.
+Новая аддитивная миграция [20261208115641](../supabase/migrations/20261208115641_consolidated_member_entry.sql) установлена в Working 8 декабря в 14:56 Минск после полного CI. Права и search_path проверены, новых security findings нет. `public.load_member_entry()` — STABLE SECURITY INVOKER, без параметров, только для authenticated; возвращает `authUserId/member/discordCheck/requestStatus`. Публичные таблицы читаются с текущими RLS, `member_access_context()` остаётся источником прав и исключения root. Карточка всегда отбирается по `auth.uid()`, заявка — по тому же владельцу. Новых записей, индексов, политик и широких table grants нет.
 
 `entry_private.verified_discord_id()` — узкий STABLE SECURITY DEFINER с пустым search_path: проверяет существование текущего Auth-пользователя, читает только его подтверждённую Discord identity, отклоняет неоднозначность. Схема не добавляется к exposed schemas; anon/PUBLIC не имеют доступа, authenticated имеет usage/execute. Никакого ID из аргументов или user_metadata. Внешний RPC и helper не заменяют серверную авторизацию операций записи.
 
