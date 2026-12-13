@@ -75,7 +75,7 @@ function HourCells() {
   );
 }
 
-function useFitScale(ref: RefObject<HTMLElement | null>, unscaled = false) {
+function useFitScale(ref: RefObject<HTMLElement | null>) {
   const [box, setBox] = useState({ w: 0, h: 0, scale: 1 });
   useLayoutEffect(() => {
     const node = ref.current;
@@ -85,7 +85,7 @@ function useFitScale(ref: RefObject<HTMLElement | null>, unscaled = false) {
       const h = node.offsetHeight;
       if (!w || !h) return;
       const pad = 16;
-      const scale = unscaled ? 1 : Math.min(1, (window.innerWidth - pad) / w, (window.innerHeight - pad) / h);
+      const scale = Math.min(1, (window.innerWidth - pad) / w, (window.innerHeight - pad) / h);
       setBox({ w, h, scale });
     };
     fit();
@@ -96,7 +96,7 @@ function useFitScale(ref: RefObject<HTMLElement | null>, unscaled = false) {
       ro.disconnect();
       window.removeEventListener("resize", fit);
     };
-  }, [ref, unscaled]);
+  }, [ref]);
   return box;
 }
 
@@ -104,7 +104,7 @@ export function CalendarSurface({ navigation, content, workspaceMode, year, mont
   const { t, i18n } = useTranslation();
   const mineRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{ ox: number; oy: number } | null>(null);
-  const fit = useFitScale(mineRef, workspaceMode);
+  const fit = useFitScale(mineRef);
   const [hover, setHover] = useState<Hover | null>(null);
   const [saving, setSaving] = useState(false);
   const [dimPastShifts, setDimPastShifts] = useState(true);

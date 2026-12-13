@@ -444,7 +444,9 @@ test("mobile schedule starts safe and only edits at a readable zoom", async ({ p
   await expect(slotTip).toBeVisible();
   const edit = dock.getByRole("button", { name: "Редактировать" });
   await expect(edit).toBeDisabled();
-  await expect(edit).toHaveAttribute("title", "Увеличьте поле для редактирования");
+  await edit.click({ force: true });
+  await expect(page.getByRole("tooltip", { name: "Слишком мелкий масштаб. Увеличьте до 75%, чтобы включить редактирование." })).toBeVisible();
+  await expect(edit).toHaveAttribute("aria-pressed", "false");
 
   const fitZoom = dock.getByRole("button", { name: /Вписать сутки/ });
   const initialFitLabel = await fitZoom.textContent();

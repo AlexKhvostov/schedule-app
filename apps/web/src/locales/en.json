@@ -585,7 +585,7 @@
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
     "zoomFit": "Fit the day — {{percent}}%",
-    "zoomToEdit": "Zoom in to edit the grid",
+    "zoomToEdit": "The grid is too small. Zoom in to {{percent}}% to enable editing.",
     "month": "Month",
     "limit": "Limit",
     "kind": "Kind",

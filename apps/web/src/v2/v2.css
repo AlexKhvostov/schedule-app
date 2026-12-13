@@ -11348,10 +11348,26 @@ html[data-ui-theme="light"] .v2-opt-merged::before {
   color: var(--destructive-foreground);
 }
 
-.v2-mobile-edit:disabled {
+.v2-mobile-edit[aria-disabled="true"] {
   background: var(--muted);
   color: var(--muted-foreground);
   cursor: default;
+}
+
+.v2-mobile-edit-tip {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: max-content;
+  max-width: min(240px, calc(100vw - 16px));
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: 0 4px 16px rgb(0 0 0 / .25);
+  font: 500 11px/1.4 "IBM Plex Sans", sans-serif;
+  pointer-events: none;
 }
 
 @media (max-width: 370px) {

@@ -1,5 +1,5 @@
 import { PairLabel } from "./PairLabel";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { weekdayLabelsMonFirst } from "../schedule/formatDate";
@@ -12,7 +12,7 @@ import { PersonAvatar } from "./PersonAvatar";
 import { ScheduleSlot } from "./ScheduleSlot";
 import { heatFill, rowInitials, whoLines } from "./schedulePresentation";
 import { V2Float } from "./V2Float";
-import { scheduleZoomPercent } from "./scheduleZoom";
+import { MOBILE_EDIT_PERCENT_MIN, scheduleZoomPercent } from "./scheduleZoom";
 import { displayScheduleColumn } from "./variantSchedule";
 
 export function BarMark({
@@ -331,22 +331,51 @@ export function MobileScheduleDock({
   const fitOn = Math.abs(cellWidth - fitWidth) < 0.02;
   const zoomPercent = scheduleZoomPercent(cellWidth);
   const fitLabel = t("schedule.zoomFit", { percent: scheduleZoomPercent(fitWidth) });
+  const editHintId = useId();
+  const editHint = useRef<HTMLDivElement>(null);
+  const editButton = useRef<HTMLButtonElement>(null);
+  const editBlocked = !editOn && !editEnabled;
+
+  useEffect(() => {
+    const close = () => editHint.current?.hidePopover();
+    close();
+    window.addEventListener("resize", close);
+    window.addEventListener("scroll", close, true);
+    return () => {
+      window.removeEventListener("resize", close);
+      window.removeEventListener("scroll", close, true);
+    };
+  }, [cellWidth, editOn]);
 
   return (
     <aside className={`v2-mobile-schedule-dock${editOn ? " is-edit" : ""}`} aria-label={t("schedule.mobileTools")}>
       <div className="v2-mobile-edit-row">
         <BarMark {...markProps} showEdit={false} editOn={editOn} />
         <button
+          ref={editButton}
           type="button"
           className="v2-mobile-edit"
-          disabled={!editOn && !editEnabled}
+          aria-disabled={editBlocked}
+          aria-describedby={editBlocked ? editHintId : undefined}
+          popoverTarget={editBlocked ? editHintId : undefined}
           aria-pressed={editOn}
           aria-label={editOn ? t("schedule.editDone") : t("schedule.edit")}
-          title={!editOn && !editEnabled ? t("schedule.zoomToEdit") : editOn ? t("schedule.editDone") : t("schedule.edit")}
-          onClick={onToggleEdit}
+          onBlur={() => editHint.current?.hidePopover()}
+          onClick={() => { if (!editBlocked) onToggleEdit(); }}
         >
           <i className={`fa-solid ${editOn ? "fa-check" : "fa-pencil"}`} />
         </button>
+        <div ref={editHint} id={editHintId} role="tooltip" popover="auto" className="v2-mobile-edit-tip"
+          onToggle={(event) => {
+            const tip = event.currentTarget;
+            if (!tip.matches(":popover-open") || !editButton.current) return;
+            const anchor = editButton.current.getBoundingClientRect();
+            const box = tip.getBoundingClientRect();
+            tip.style.left = `${Math.max(8, Math.min(anchor.right - box.width, window.innerWidth - box.width - 8))}px`;
+            tip.style.top = `${Math.max(8, anchor.top - box.height - 6)}px`;
+          }}>
+          {t("schedule.zoomToEdit", { percent: MOBILE_EDIT_PERCENT_MIN })}
+        </div>
       </div>
       <div className="v2-mobile-zoom" aria-label={t("schedule.zoomControls")}>
         <button type="button" onClick={onZoomOut} disabled={editOn} aria-label={t("schedule.zoomOut")}>

@@ -21,7 +21,8 @@
 .calendar-workspace .template-tabs button:hover:not(:disabled):not(.is-active) { background:var(--calendar-tab-hover); }
 .calendar-workspace .template-tabs .is-active { color:var(--calendar-tab-on-active); background:var(--calendar-tab-active); border-color:var(--calendar-tab-active); box-shadow:none; }
 .calendar-workspace .template-tabs button:focus-visible { outline:2px solid var(--calendar-tab-ink); outline-offset:1px; z-index:1; }
-.calendar-workspace.is-plan { display:flex; flex-direction:column; width:504px; max-width:calc(100vw - 16px); max-height:calc(100dvh - 16px); overflow:hidden; background:var(--plan-bg); color:var(--plan-ink); }
+/* Keep the same intrinsic matrix as Fact; CalendarSurface fits the whole window. */
+.calendar-workspace.is-plan { display:flex; flex-direction:column; width:504px; max-width:none; overflow:hidden; background:var(--plan-bg); color:var(--plan-ink); }
 .calendar-workspace .template-content { min-height:0; display:flex; flex-direction:column; overflow:hidden; font-size:11px; line-height:1.25; }
 /* One brush row above the unchanged fact-sized matrix. */
 .calendar-workspace .template-brush { display:flex; align-items:center; justify-content:space-between; gap:6px; margin:0 8px 4px; padding:3px 5px; border:1px solid var(--plan-divider); border-radius:4px; background:var(--plan-panel); flex-shrink:0; }

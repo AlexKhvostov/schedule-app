@@ -20,7 +20,8 @@ async function open(page: Page, theme = "dark") {
   await page.getByRole("tab", { name: /Демо/ }).click();
   await page.getByRole("button", { name: "Войти для проверки" }).click();
   await expect(page.locator(".v2-opt-sheet")).toBeVisible();
-  await page.getByTitle("Мой календарь").click();
+  if (!await page.getByTitle("Мой календарь").isVisible()) await page.getByRole("button", { name: "Открыть инструменты", exact: true }).click();
+  await page.getByRole("button", { name: "Мой календарь", exact: true }).click();
   await page.getByRole("tab", { name: "План месяца", exact: true }).click();
   await expect(page.getByText("Загружаем план…")).toBeHidden();
 }
@@ -30,11 +31,63 @@ async function paint(page: Page, day = 10, start = 20, end = 24) {
   await row.scrollIntoViewIfNeeded();
   const box = (await row.boundingBox())!;
   const x = (half: number) => box.x + (half + .5) / 48 * box.width;
-  await page.mouse.move(x(start), box.y + 8); await page.mouse.down();
-  await page.mouse.move(x(end - 1), box.y + 8, { steps: 4 }); await page.mouse.up();
+  await page.mouse.move(x(start), box.y + box.height / 2); await page.mouse.down();
+  await page.mouse.move(x(end - 1), box.y + box.height / 2, { steps: 4 }); await page.mouse.up();
 }
 async function saved(page: Page) { await expect(page.locator(".template-save-state")).toHaveText("Сохранено"); }
 async function setTables(page: Page, value: string) { await page.locator(".template-brush").getByLabel("Столы", { exact: true }).fill(value); }
+
+test.describe("calendar plans fit mobile like Fact", () => {
+  test.use({ viewport: { width: 375, height: 812 }, hasTouch: true });
+
+  async function fits(page: Page) {
+    await expect.poll(async () => page.locator(".calendar-workspace").evaluate(node => {
+      const box = node.getBoundingClientRect();
+      const grid = node.querySelector(".template-grid-scroll")!;
+      const track = node.querySelector(".v2-mine-track")!.getBoundingClientRect();
+      return box.left >= 0 && box.top >= 0 && box.right <= innerWidth && box.bottom <= innerHeight
+        && grid.scrollWidth <= grid.clientWidth && track.left >= box.left && track.right <= box.right;
+    })).toBe(true);
+    await expect(page.locator(".template-grid .v2-mine-hour")).toHaveCount(24);
+    await expect(page.locator(".template-grid .v2-mine-hour").last()).toHaveText("23");
+  }
+
+  for (const theme of ["dark", "light"]) for (const mode of ["План месяца", "План недели"]) {
+    test(`${mode}, ${theme}: full day, scaled input and preview`, async ({ page }) => {
+      await open(page, theme);
+      await page.getByRole("tab", { name: "Факт", exact: true }).click();
+      const factWidth = (await page.locator(".v2-mine-track").first().boundingBox())!.width;
+      await page.getByRole("tab", { name: mode, exact: true }).click();
+      await fits(page);
+      expect(Math.abs((await page.locator(".v2-mine-track").first().boundingBox())!.width - factWidth)).toBeLessThan(2);
+      await setTables(page, "2");
+      await paint(page, 1, 0, 4); await saved(page);
+      await paint(page, 1, 44, 48); await saved(page);
+      await page.getByRole("group", { name: "Метка для рисования", exact: true }).getByRole("button", { name: "N100", exact: true }).click();
+      await paint(page, 1, 44, 48); await saved(page);
+      const week = mode === "План недели", lastDay = week ? 7 : 31;
+      const last = (await page.locator(".template-grid .v2-mine-track").nth(lastDay - 1).boundingBox())!;
+      await page.touchscreen.tap(last.x + last.width * 47.5 / 48, last.y + last.height / 2);
+      await saved(page);
+      const entries = await page.evaluate(type => JSON.parse(localStorage.getItem(`redparty.demo.plan.v1:RP-415:${type}`)!).entries, week ? "week" : "month");
+      expect(entries).toEqual(expect.arrayContaining([
+        expect.objectContaining({ day: 1, start: 0, end: 4, limit: "50" }),
+        expect.objectContaining({ day: 1, start: 44, end: 48, limit: "50" }),
+        expect.objectContaining({ day: 1, start: 44, end: 48, limit: "100" }),
+        expect.objectContaining({ day: lastDay, start: 47, end: 48, limit: "100" }),
+      ]));
+      for (const viewport of [{ width: 320, height: 740 }, { width: 375, height: 812 }, { width: 390, height: 844 }, { width: 812, height: 375 }, { width: 1280, height: 900 }]) {
+        await page.setViewportSize(viewport); await fits(page);
+        if (viewport.width === 375 || viewport.width === 812) await page.locator(".calendar-workspace").screenshot({ path: shots(`fit-${week ? "week" : "month"}-${theme}-${viewport.width}`) });
+      }
+      await page.setViewportSize({ width: 375, height: 812 });
+      await page.getByRole("button", { name: "Применить план", exact: true }).click();
+      await expect(page.locator(".template-preview-banner")).toBeVisible(); await fits(page);
+      await expect(page.locator(".status-add").first()).toBeVisible();
+      await page.locator(".calendar-workspace").screenshot({ path: shots(`fit-preview-${week ? "week" : "month"}-${theme}`) });
+    });
+  }
+});
 
 for (const theme of ["dark", "light"]) for (const mode of ["План месяца", "План недели"]) {
   test(`parallel limits persist, stack and apply independently: ${mode}, ${theme}`, async ({ page }) => {
