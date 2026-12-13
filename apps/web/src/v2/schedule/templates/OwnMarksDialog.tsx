@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { PlanMonthState } from "../../../schedule/templates/month";
+import { PlanWriteProgress } from "./PlanWriteProgress";
 import { monthTitle } from "../../../schedule/formatDate";
 
 export function OwnMarksDialog({ state, busy, unknown, error, onClear, onClose }: {
@@ -18,7 +19,8 @@ export function OwnMarksDialog({ state, busy, unknown, error, onClear, onClose }
     <p>{t("plans.ownMarks.explain")}</p>
     <p className="template-clear-warning">{t("plans.ownMarks.warning", { month })}</p>
     {(unknown || error) && <p className="template-clear-error" role="alert">{t(`plans.errors.${unknown ? "clearUnknown" : error}`)}</p>}
-    <div className="template-dialog-actions">
+    {busy && <PlanWriteProgress clearing />}
+    <div className="template-dialog-actions" aria-busy={busy}>
       <button type="button" className="v2-ctrl" disabled={busy || unknown} autoFocus onClick={onClose}>{t("plans.ownMarks.cancel")}</button>
       <button type="button" className="v2-ctrl template-clear-button" disabled={busy} onClick={onClear}>{t(busy ? "plans.ownMarks.clearing" : unknown ? "plans.ownMarks.check" : "plans.ownMarks.clear")}</button>
     </div>

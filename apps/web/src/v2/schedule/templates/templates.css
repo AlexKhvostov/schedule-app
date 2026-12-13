@@ -127,3 +127,13 @@
 .calendar-workspace .template-apply-dialog :is(thead,tfoot) { background:var(--plan-panel); font-weight:600; }
 .calendar-workspace .template-apply-dialog tfoot { border-top:1px solid var(--plan-divider); }
 .calendar-workspace .template-confirm-note { color:var(--plan-muted); font-size:10px; }
+
+
+.calendar-workspace .template-write-progress { display:flex; align-items:center; gap:7px; flex-shrink:0; margin:4px 8px; padding:6px 8px; border:1px solid var(--plan-accent); border-radius:4px; background:var(--plan-panel); color:var(--plan-ink); font-size:11px; line-height:1.35; }
+.calendar-workspace .template-write-progress > div { min-width:0; display:flex; flex-direction:column; gap:2px; }
+.calendar-workspace .template-write-progress strong { font-weight:600; }
+.calendar-workspace .template-write-progress span:not(.template-write-spinner) { color:var(--plan-muted); }
+.calendar-workspace .template-own-dialog .template-write-progress { margin:6px 0; }
+.calendar-workspace .template-write-spinner { width:16px; height:16px; flex-shrink:0; border:2px solid var(--plan-divider); border-top-color:var(--plan-accent); border-radius:50%; animation:template-write-spin .8s linear infinite; }
+@keyframes template-write-spin { to { transform:rotate(360deg); } }
+@media(prefers-reduced-motion:reduce) { .calendar-workspace .template-write-spinner { animation:none; } }

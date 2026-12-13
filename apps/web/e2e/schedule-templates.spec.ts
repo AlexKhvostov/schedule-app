@@ -515,3 +515,53 @@ test("schedule change while final consent is open cancels every addition",async(
  await page.getByRole("button",{name:"Согласен, записать",exact:true}).click();await expect(page.locator(".template-error")).toContainText("Ничего не записано");
  expect(await page.evaluate(()=>localStorage.getItem("v2-demo-schedule-v1"))).toBe(before);
 });
+
+
+for (const theme of ["dark", "light"]) test(`bulk plan write shows compact progress and prevents duplicate actions in ${theme}`, async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  await open(page, theme); await paint(page); await saved(page);
+  await page.getByRole("button", { name: "Применить план", exact: true }).click();
+  await page.getByRole("button", { name: "Применить", exact: true }).click();
+  const hold = () => page.evaluate(() => new Promise<void>(acquired => {
+    void navigator.locks.request("redparty-demo-schedule", async () => {
+      await new Promise<void>(release => {
+        (window as unknown as { releasePlanTest: () => void }).releasePlanTest = release;
+        acquired();
+      });
+    });
+  }));
+  const release = () => page.evaluate(() => (window as unknown as { releasePlanTest: () => void }).releasePlanTest());
+  await hold();
+  await page.getByRole("button", { name: "Согласен, записать", exact: true }).click();
+  const progress = page.locator(".template-write-progress");
+  await expect(progress).toContainText("Записываем смены в расписание…");
+  await expect(progress).toContainText("до минуты");
+  await expect(progress).toHaveAttribute("role", "status");
+  await expect(page.getByRole("tab", { name: "План недели", exact: true })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Назад к плану", exact: true })).toBeDisabled();
+  await page.locator(".calendar-workspace").screenshot({path:shots(`write-progress-${theme}`)});
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(page.locator(".template-write-spinner")).toHaveCSS("animation-name", "none");
+  expect((await progress.boundingBox())!.width).toBeLessThanOrEqual(375);
+  await page.locator(".calendar-workspace").screenshot({path:shots(`write-progress-${theme}-phone`)});
+  await release();
+  await expect(progress).toHaveCount(0);
+  await expect(page.locator(".template-notice")).toHaveText("Добавлено 3 слотов · 1.5 ч.");
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  await page.getByRole("tab", { name: "План месяца", exact: true }).click();
+  await page.getByRole("button", { name: "Применить план", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "В расписании уже есть ваши метки", exact: true });
+  await expect(dialog).toBeVisible();
+  await hold();
+  await dialog.getByRole("button", { name: "Убрать свои метки", exact: true }).click();
+  await expect(dialog.locator(".template-write-progress")).toContainText("Удаляем ваши метки…");
+  for (const button of await dialog.getByRole("button").all()) await expect(button).toBeDisabled();
+  await page.keyboard.press("Escape"); await expect(dialog).toBeVisible();
+  await dialog.screenshot({path:shots(`clear-progress-${theme}`)});
+  await release();
+  await expect(dialog).toHaveCount(0);
+  await expect(progress).toHaveCount(0);
+  const store = await page.evaluate(() => JSON.parse(localStorage.getItem("v2-demo-schedule-v1")!));
+  expect(store["2027-01:nitro:50"].cells).toEqual([[9, 21, [MARKS[0]]]]);
+});

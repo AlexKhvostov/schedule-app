@@ -22,7 +22,7 @@ beforeEach(() => {
   rpc.mockReset();
   vi.mocked(getSupabase).mockReturnValue({ rpc } as unknown as NonNullable<ReturnType<typeof getSupabase>>);
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 function respond(data: unknown, error: unknown, status: number) { rpc.mockReturnValue({ abortSignal: async () => ({ data, error, status }) }); }
 describe("template write recovery", () => {
   it("recognizes an autosave committed before its response was lost", async () => {
@@ -100,3 +100,31 @@ describe("template write recovery", () => {
     expect(rpc).toHaveBeenCalledTimes(1);
   });
 });
+
+
+for (const action of ["apply", "clear"] as const) {
+  const write = () => action === "apply" ? applyPersonalPlan(preview, "op", source)
+    : clearPlanMonth({ month: "2027-01", token: "own", count: 3 }, "op", source);
+  it(`${action} waits beyond a minute for the server response without resending`, async () => {
+    vi.useFakeTimers();
+    let signal!: AbortSignal;
+    rpc.mockReturnValue({ abortSignal: (value: AbortSignal) => { signal = value;
+      return new Promise(resolve => setTimeout(() => resolve({ data: 3, error: null, status: 200 }), 65000));
+    } });
+    const result = write();
+    await vi.advanceTimersByTimeAsync(60000);
+    expect(signal.aborted).toBe(false);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(await result).toBe(3);
+    expect(rpc).toHaveBeenCalledTimes(1);
+  });
+  it(`${action} stops waiting at 70 seconds and preserves its receipt for recovery`, async () => {
+    vi.useFakeTimers();
+    rpc.mockReturnValue({ abortSignal: () => new Promise(() => {}) });
+    const result = expect(write()).rejects.toThrow("schedule-write-unknown");
+    await vi.advanceTimersByTimeAsync(70000);
+    await result;
+    expect((action === "apply" ? pendingTemplate("self") : pendingPlanClear("self"))?.operationId).toBe("op");
+    expect(rpc).toHaveBeenCalledTimes(1);
+  });
+}

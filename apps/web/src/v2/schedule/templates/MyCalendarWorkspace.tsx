@@ -4,6 +4,7 @@ import { CalendarSurface, type CalendarSurfaceProps } from "../../CalendarSurfac
 import { PlanGrid } from "./PlanGrid";
 import { PlanHelp, PlanLegend } from "./PlanHelp";
 import { OwnMarksDialog } from "./OwnMarksDialog";
+import { PlanWriteProgress } from "./PlanWriteProgress";
 import { ApplyPlanDialog } from "./ApplyPlanDialog";
 import { limitTone, type VariantCapacityMap } from "../../../schedule/capacity";
 import { emptyPlan, paintPlan, pairKey, planTotals, previewCounts, type FillMethod, type PlanEntry, type PlanPreview, type PlanType, type SchedulePlan } from "../../../schedule/templates/model";
@@ -39,6 +40,7 @@ export function MyCalendarWorkspace(props: Props) {
   const [preview, setPreview] = useState<PlanPreview | null>(pending?.preview || null);
   const [confirmPreview, setConfirmPreview] = useState<PlanPreview | null>(null);
   const applyInFlight = useRef(false);
+  const [applying, setApplying] = useState(false);
   const [unknown, setUnknown] = useState(Boolean(pending));
   const [conflict, setConflict] = useState(false);
   const [entry, setEntry] = useState<PlanEntry>({ day: 1, start: 20, end: 24, variant: "nitro", limit: "50", tables: props.self.tables || 2 });
@@ -172,7 +174,7 @@ export function MyCalendarWorkspace(props: Props) {
   };
   const apply = async (confirmed = preview) => {
     if (!preview || busy || applyInFlight.current || (!unknown && (!props.canWrite || confirmed !== preview || confirmed !== confirmPreview))) return;
-    applyInFlight.current = true; setConfirmPreview(null);
+    applyInFlight.current = true; setApplying(true); setConfirmPreview(null);
     setBusy(true); setError(""); props.onWriteState(true);
     operation.current ??= crypto.randomUUID();
     try {
@@ -189,7 +191,7 @@ export function MyCalendarWorkspace(props: Props) {
           catch (cause) { setError(message(cause)); }
         } else { setError(message(e)); setConflict(true); }
       }
-    } finally { applyInFlight.current = false; setBusy(false); }
+    } finally { applyInFlight.current = false; setApplying(false); setBusy(false); }
   };
   const clearOwnMarks = async () => {
     if (!ownMarks || busy) return;
@@ -261,7 +263,8 @@ export function MyCalendarWorkspace(props: Props) {
         : <div className="template-summary"><span title={t("plans.tableHours", totals)}>{t("plans.summary", { ...totals, tables: totals.minTables === totals.maxTables ? totals.minTables : `${totals.minTables}–${totals.maxTables}` })}</span><span className={`template-save-state is-${saveState}`} role="status">{t(`plans.autosave.${saveState}`)}</span></div>}
     </>}
     {error && <div className="template-error" role="alert">{t(`plans.errors.${error}`)}{saveState === "error" && <button className="v2-ctrl" onClick={() => void retrySave()}>{t(error === "planConflict" ? "plans.overwritePlan" : "plans.retrySave")}</button>}</div>}
-    <div className="template-transfer">
+    {applying && <PlanWriteProgress />}
+    <div className="template-transfer" aria-busy={applying}>
       <div className="template-transfer-options">
         <fieldset className="template-pair-filter" disabled={busy || unknown || Boolean(preview)}><legend>{t("plans.transferPairs")}</legend>
           <div className="template-pairs" role="group" aria-label={t("plans.transferPairs")}>

@@ -2314,6 +2314,11 @@
     "conflict": "Another administrator changed the closed slot appearance. Load the saved settings before editing again."
   },
   "plans": {
+    "progress": {
+      "saving": "Saving shifts to the schedule…",
+      "clearing": "Removing your marks…",
+      "wait": "A large batch may take up to a minute. Please wait for the result and keep this window open."
+    },
     "draftRestored": "Unsaved plan changes have been restored.",
     "tabs": "Calendar sections",
     "fact": "Schedule",
