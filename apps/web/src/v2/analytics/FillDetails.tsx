@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from "react";
+import { AnchoredTooltip, type AnchoredTooltipProps } from "../AnchoredTooltip";
 import { useTranslation } from "react-i18next";
 import { pctLabel } from "../../schedule/analytics";
 import { fillRatio, type FillCount } from "../../schedule/fillReport";
@@ -21,34 +21,7 @@ export function FillDetails({ count, title, time, dates }: { count: FillCount; t
   </div>;
 }
 
-/** Mounted only while inspecting a cell. Native top layer avoids clipping by the scrollable map. */
-export function FillTooltip({ id, anchor, children, onClose, onEnter, onLeave }: {
-  id: string; anchor: HTMLElement; children: React.ReactNode;
-  onClose: () => void; onEnter: () => void; onLeave: () => void;
-}) {
-  const ref = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const tip = ref.current;
-    if (!tip) return;
-    tip.showPopover();
-    const box = tip.getBoundingClientRect(), cell = anchor.getBoundingClientRect();
-    const margin = 8, gap = 8;
-    tip.style.left = `${Math.max(margin, Math.min(cell.left + cell.width / 2 - box.width / 2, window.innerWidth - box.width - margin))}px`;
-    const top = cell.top - box.height - gap >= margin ? cell.top - box.height - gap : cell.bottom + gap;
-    tip.style.top = `${Math.max(margin, Math.min(top, window.innerHeight - box.height - margin))}px`;
-    window.addEventListener("scroll", onClose, true);
-    window.addEventListener("resize", onClose);
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); onClose(); }
-    };
-    window.addEventListener("keydown", onKey, true);
-    return () => {
-      tip.hidePopover();
-      window.removeEventListener("scroll", onClose, true);
-      window.removeEventListener("resize", onClose);
-      window.removeEventListener("keydown", onKey, true);
-    };
-  }, [anchor, onClose]);
-  return <div id={id} ref={ref} role="tooltip" popover="manual" className={styles.tooltip}
-    onMouseEnter={onEnter} onMouseLeave={onLeave}>{children}</div>;
+/** Preserve the analytics appearance while sharing the positioning mechanism. */
+export function FillTooltip(props: Omit<AnchoredTooltipProps, "className">) {
+  return <AnchoredTooltip {...props} className={styles.tooltip} />;
 }

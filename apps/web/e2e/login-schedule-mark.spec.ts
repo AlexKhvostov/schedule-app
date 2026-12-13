@@ -869,12 +869,23 @@ test("auxiliary schedule windows keep N/E separate without doubling physical hou
     has: page.locator(".v2-mine-chip.is-regular"),
   }).filter({ has: page.locator(".v2-mine-chip.is-nitro") });
   expect(await sharedDays.count()).toBeGreaterThanOrEqual(1);
-  const sharedDay = sharedDays.last();
+  const sharedDay = calendar.locator(".v2-mine-row").nth(Number(day));
   await expect(sharedDay.locator(".v2-mine-track")).toHaveCSS("height", "18px");
-  await expect(sharedDay.locator(".v2-mine-chip.is-nitro").first()).toHaveCSS("top", "2px");
-  await expect(sharedDay.locator(".v2-mine-chip.is-regular").first()).toHaveCSS("top", "2px");
-  expect(await sharedDay.locator(".v2-mine-chip.is-nitro").first().evaluate((node) => getComputedStyle(node).backgroundColor))
-    .toBe(await sharedDay.locator(".v2-mine-chip.is-regular").first().evaluate((node) => getComputedStyle(node).backgroundColor));
+  const boxes = await sharedDay.locator(".v2-mine-chip").evaluateAll(nodes => nodes.map(node => {
+    const r = node.getBoundingClientRect(); return { label: node.getAttribute("aria-label"), x: r.x, right: r.right, y: r.y, bottom: r.bottom };
+  }));
+  let overlaps = 0;
+  for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+    const a = boxes[i], b = boxes[j];
+    // Percentage widths under fit-scale can make touching edges overlap by ~0.015 CSS px.
+    if (a.x < b.right - 0.1 && b.x < a.right - 0.1) {
+      overlaps++;
+      expect(a.bottom <= b.y || b.bottom <= a.y, JSON.stringify({ a, b })).toBe(true);
+    }
+  }
+  expect(overlaps).toBeGreaterThan(0);
+  expect(await sharedDay.locator('.v2-mine-chip[aria-label*=" · N50 · "]').first().evaluate(node => getComputedStyle(node).backgroundColor))
+    .toBe(await sharedDay.locator('.v2-mine-chip[aria-label*=" · E50 · "]').first().evaluate(node => getComputedStyle(node).backgroundColor));
   await expect(calendar.locator(".v2-mine-chip .v2-chip-ticks i.is-hour").first()).toHaveCSS("opacity", "0.2");
 });
 

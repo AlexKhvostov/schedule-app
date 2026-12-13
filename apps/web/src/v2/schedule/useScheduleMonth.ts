@@ -10,7 +10,7 @@ import { monthGridKey, type MonthGridStore } from "../../data/slots";
 import { loadScheduleSnapshot, loadScheduleVersions } from "../../data/scheduleSnapshot";
 import { LIMIT_OPTIONS } from "../../schedule/capacity";
 import { demoMonthPlan } from "../../schedule/demoPlan";
-import { loadDemoSchedule } from "../../schedule/demoScheduleStore";
+import { demoScheduleEvent, loadDemoSchedule } from "../../schedule/demoScheduleStore";
 import { emptyMonth } from "../../schedule/plan";
 import { CALENDAR_VARIANTS } from "./constants";
 import { ScheduleMonthState } from "./scheduleMonthState";
@@ -35,10 +35,14 @@ export function useScheduleMonth({ year, monthIndex, selfId }: {
   useEffect(() => {
     const offState = controller.subscribe(() => setObserved({ controller, snapshot: controller.snapshot }));
     if (!isLiveData()) {
-      controller.replaceLocal(Object.fromEntries(CALENDAR_VARIANTS.flatMap((variant) => LIMIT_OPTIONS.map((limit) => [
+      const reloadDemo = () => controller.replaceLocal(Object.fromEntries(CALENDAR_VARIANTS.flatMap((variant) => LIMIT_OPTIONS.map((limit) => [
         monthGridKey(variant, limit), loadDemoSchedule(year, monthIndex, variant, limit, () => demoMonthPlan(year, monthIndex, variant, limit)),
       ]))));
-      return offState;
+      reloadDemo();
+      window.addEventListener(demoScheduleEvent, reloadDemo);
+      const storageChanged = (e: StorageEvent) => { if (e.key === "v2-demo-schedule-v1") reloadDemo(); };
+      window.addEventListener("storage", storageChanged);
+      return () => { offState(); window.removeEventListener(demoScheduleEvent, reloadDemo); window.removeEventListener("storage", storageChanged); };
     }
     const sync = new ScheduleSync(controller, year, monthIndex + 1,
       async (request, signal) => {

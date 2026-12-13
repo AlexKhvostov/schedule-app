@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:plans": "node scripts/dev-calendar-plans.mjs",
     "build": "next build",
     "bundle:check": "node scripts/check-bundle-budget.mjs",
     "start": "next start",
@@ -23,7 +24,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "i18next": "^26.4.2",
-    "next": "^15.5.26",
+    "next": "^15.5.29",
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "react-i18next": "^17.0.14",
@@ -37,14 +38,15 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "^15.5.26",
+    "eslint-config-next": "^15.5.29",
     "tailwindcss": "^4",
     "typescript": "^5",
-    "vitest": "^4.1.11"
+    "vitest": "^4.1.12"
   },
   "overrides": {
     "next": {
       "postcss": "8.5.28"
-    }
+    },
+    "source-map-js": "1.2.2"
   }
 }

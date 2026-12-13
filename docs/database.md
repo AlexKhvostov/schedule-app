@@ -473,3 +473,8 @@ save_distance_dump сохраняет факты без привязки к те
 ## 4 декабря 2026 — опубликованная оптимизация Discord
 
 Новая миграция `20261204202030_free_tier_discord_writes.sql` пропускает UPDATE неизменных участников, ролей и identities. Полнота/свежесть — на уровне discord_guild/discord_sync_runs; уход определяется отсутствием ID в полном входном списке. Семантика per-row last_sync_id/last_seen_at уточнена в [Discord](discord-now.md). SQL-контракт `supabase/tests/free_tier_discord.sql` проверяет физическое отсутствие записи через ctid, исправление identity, уход, потерю роли, возвращение и Root. Применена к Working 4 декабря 2026 после полного серверного CI47416343907. ACL функции остаётся только postgres/service_role; search_path public, pg_temp. Исходное локальное имя 20261204152455 приведено к версии истории Supabase 20261204202030, SQL сохранён без изменений.
+
+
+## 13 декабря2026 — календарные планы
+
+Добавлены миграции schedule_plans и parallel_schedule_plans: закрытые personal_plans, plan_previews, plan_receipts, plan_clear_receipts в schedule_private; серверные load/save/preview/apply/clear и восстановление квитанций. Прямого клиентского доступа к таблицам нет. Один apply/clear — одна транзакция; повторы не добавляют/не удаляют повторно. JSONB плана допускает перекрытие разных пар, но не одной пары. [Полный контракт и блокировки](schedule-plans.md), [статус установки](calendar-plans-release.md).

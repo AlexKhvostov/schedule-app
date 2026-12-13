@@ -98,7 +98,10 @@ test(`calendar and JPEG use the saved palette in the ${theme} theme`, async ({ p
   await page.getByTitle("Мой календарь").click();
   const legend = page.locator(".v2-mine-legend.is-nitro", { hasText: "N50" });
   await expect(legend.locator("i")).toHaveCSS("background-color", "rgb(102, 204, 255)");
-  await expect(page.locator(".v2-mine-chip.is-nitro").first()).toHaveCSS("background-color", "rgb(102, 204, 255)");
+  // Calendar lanes are chronological; the first Nitro shift may belong to another limit.
+  const n50 = page.locator('.v2-mine-chip.is-nitro[aria-label*=" · N50 · "]');
+  await expect(n50.first()).toBeVisible();
+  for (const chip of await n50.all()) await expect(chip).toHaveCSS("background-color", "rgb(102, 204, 255)");
   // Inspect actual canvas paint operations without replacing the export.
   await page.evaluate(() => {
     const paints: string[] = [];

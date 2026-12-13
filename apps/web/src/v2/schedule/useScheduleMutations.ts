@@ -7,7 +7,7 @@ import { notifyMarkRemoved } from "../../data/notifyMark";
 import { accessKey } from "../../data/scheduleAccess";
 import type { ScheduleFilterLimits } from "../../data/scheduleSettings";
 import { applyScheduleEdit, monthGridKey, type ScheduleVariant } from "../../data/slots";
-import { saveDemoSchedule } from "../../schedule/demoScheduleStore";
+import { loadDemoSchedule, saveDemoSchedule, withDemoScheduleLock } from "../../schedule/demoScheduleStore";
 import { applyGridEdits, gridEdits, type GridEdit } from "../../schedule/gridEdits";
 import { fillQueueOf, scheduleMonth, waitingForFill } from "../../schedule/fillQueue";
 import type { Occupancy } from "../../schedule/plan";
@@ -138,8 +138,12 @@ export function useScheduleMutations({ year, monthIndex, month, selfIdRef, actin
     if (!edits.length || !placementAllowed(variant, limit, edits)) return;
     if (!isLiveData()) {
       if (lockFillQueue && !await demoFillAllowed(variant, limit, edits)) return;
-      controller.replaceLocal({ ...controller.snapshot.grids, [key]: applyGridEdits(previous, edits) });
-      saveDemoSchedule(year, monthIndex, variant, limit, controller.snapshot.grids[key]);
+      await withDemoScheduleLock(() => {
+        const latest = loadDemoSchedule(year, monthIndex, variant, limit, () => controller.snapshot.grids[key]);
+        const next = applyGridEdits(latest, edits);
+        controller.replaceLocal({ ...controller.snapshot.grids, [key]: next });
+        saveDemoSchedule(year, monthIndex, variant, limit, next);
+      });
       showV2Toast(edits[0].after ? "ok" : "off", t(edits[0].after ? "schedule.toastPlaced" : "schedule.toastRemoved"));
       return;
     }
@@ -170,8 +174,12 @@ export function useScheduleMutations({ year, monthIndex, month, selfIdRef, actin
     const toastKey = ask.kind === "place" ? action === "empty" ? "schedule.toastPlaced" : "schedule.toastReplaced" : "schedule.toastRemoved";
     if (!isLiveData()) {
       if (lockFillQueue && !await demoFillAllowed(ask.variant, ask.limit, edits)) { setOverwriteAsk(null); return; }
-      controller.replaceLocal({ ...controller.snapshot.grids, [key]: applyGridEdits(controller.snapshot.grids[key], edits) });
-      saveDemoSchedule(year, monthIndex, ask.variant, ask.limit, controller.snapshot.grids[key]);
+      await withDemoScheduleLock(() => {
+        const latest = loadDemoSchedule(year, monthIndex, ask.variant, ask.limit, () => controller.snapshot.grids[key]);
+        const next = applyGridEdits(latest, edits);
+        controller.replaceLocal({ ...controller.snapshot.grids, [key]: next });
+        saveDemoSchedule(year, monthIndex, ask.variant, ask.limit, next);
+      });
       setOverwriteAsk(null);
       showV2Toast(ask.kind === "place" && action === "empty" ? "ok" : "off", t(toastKey));
       return;

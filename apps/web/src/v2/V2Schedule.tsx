@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "../components/ui/button";
 import { Dialog } from "../components/ui/dialog";
 import { isLiveData } from "../data/config";
+import { pendingPlanClear, pendingTemplate } from "../schedule/templates/pending";
 import { confirmFill, previewFill } from "../data/fillQueue";
 import { loadPublicNames } from "../data/people";
 import { listLimitMarks } from "../data/players";
@@ -26,7 +27,6 @@ import { OptField } from "./OptField";
 import { OverwriteConfirm } from "./OverwriteConfirm";
 import { HoursPanel, MobileScheduleDock } from "./SchedulePanels";
 import { V2Float } from "./V2Float";
-import { V2MyCalendar } from "./V2MyCalendar";
 import { showV2Toast } from "./V2Toast";
 import { V2UserCard } from "./V2UserCard";
 import {
@@ -57,6 +57,10 @@ import { scheduleZoomCanEdit, stepScheduleCellWidth } from "./scheduleZoom";
 import { gridsByVariantLabel, schedulePairRows, variantGridItems } from "./variantSchedule";
 import { centerPos, loadWindowSize, saveWindowSize, useWindowPos } from "./windowPos";
 
+const MyCalendarWorkspace = lazy(() => import("./schedule/templates/MyCalendarWorkspace").then(module => ({ default: module.MyCalendarWorkspace })));
+const OriginalCalendar = lazy(() => import("./V2MyCalendar").then(module => ({ default: module.V2MyCalendar })));
+const Calendar = process.env.NEXT_PUBLIC_CALENDAR_PLANS === "off" ? OriginalCalendar : MyCalendarWorkspace;
+
 const ScheduleAnalytics = lazy(() => import("./ScheduleAnalytics").then(module => ({ default: module.ScheduleAnalytics })));
 
 const ScheduleMemberProfile = lazy(() => import("./ScheduleMemberProfile").then(module => ({ default: module.ScheduleMemberProfile })));
@@ -84,7 +88,8 @@ export function V2Schedule({ cursor, onCursorChange, capacity: initialCapacity, 
   const { hideSlotHighlight, hideTables, dimPast, hidePastDays, displayRange, workHours, showTip, editPulse, busyHint, setBusyHint, limits, setLimits, kinds, setKinds, kind, setKind, kindsRef } = preferences;
   const toolbar = useScheduleToolbar(year);
   const { focus, setToolsOpen } = toolbar;
-  const [showMine, setShowMine] = useState(false);
+  const [showMine, setShowMine] = useState(() => Boolean(isLiveData() && memberId && (pendingTemplate(memberId) || pendingPlanClear(memberId))));
+  const [calendarWriteBusy, setCalendarWriteBusy] = useState(() => Boolean(isLiveData() && memberId && (pendingTemplate(memberId) || pendingPlanClear(memberId))));
   const [showSettings, setShowSettings] = useState(false);
   const [canEdit, setCanEdit] = useState(false);
   const [touchLayout, setTouchLayout] = useState(false);
@@ -382,7 +387,8 @@ export function V2Schedule({ cursor, onCursorChange, capacity: initialCapacity, 
     });
   };
 
-  const shiftMonth = (delta: number) => onCursorChange(new Date(year, monthIndex + delta, 1));
+  const changeCursor = (value: Date) => { if (!calendarWriteBusy) onCursorChange(value); };
+  const shiftMonth = (delta: number) => changeCursor(new Date(year, monthIndex + delta, 1));
 
   const toggleEdit = () => {
     if (touchLayout) {
@@ -409,7 +415,7 @@ export function V2Schedule({ cursor, onCursorChange, capacity: initialCapacity, 
       title: t("schedule.myCalendar"),
       on: showMine,
       run: () => {
-        setShowMine((open) => !open);
+        if (!calendarWriteBusy) setShowMine(true);
         setFront("calendar");
         setToolsOpen(false);
       },
@@ -499,7 +505,7 @@ export function V2Schedule({ cursor, onCursorChange, capacity: initialCapacity, 
       <ScheduleToolbar
         controls={toolbar}
         brush={brush}
-        filters={{ year, monthIndex, onCursorChange, shiftMonth, limits, kinds, filterOptionLimits, toggleLimit, toggleKind, fieldMarks }}
+        filters={{ year, monthIndex, onCursorChange: changeCursor, shiftMonth, limits, kinds, filterOptionLimits, toggleLimit, toggleKind, fieldMarks }}
         display={{ editGlow, editPulse, touchLayout, mayActAs, paintOn, countTables, editByButton, canEdit, toggleEdit, isKit, busyHint, setBusyHint }}
         tools={tools}
         syncStatus={<ScheduleSyncStatus month={month} />}
@@ -524,7 +530,7 @@ export function V2Schedule({ cursor, onCursorChange, capacity: initialCapacity, 
               displayRange={displayRange}
               workHours={workHours}
               showTip={showTip}
-              canEdit={paintOn && !gridLoading && month.canWrite}
+              canEdit={paintOn && !gridLoading && month.canWrite && !calendarWriteBusy}
               quietEdit={!editGlow || !editPulse}
               focus={focus}
               kinds={kinds}
@@ -552,7 +558,12 @@ export function V2Schedule({ cursor, onCursorChange, capacity: initialCapacity, 
           ) : null}
         </div>
         {showMine && (
-          <V2MyCalendar
+          <Suspense fallback={null}><Calendar
+            self={selfMark}
+            capacity={capacity}
+            canWrite={month.canWrite}
+            onWriteState={setCalendarWriteBusy}
+            onApplied={(appliedMonth: string) => { onCursorChange(new Date(+appliedMonth.slice(0, 4), +appliedMonth.slice(5) - 1, 1)); if (isLiveData()) month.retryLoad(); }}
             year={year}
             monthIndex={monthIndex}
             title={monthTitle(year, monthIndex, i18n.language)}
@@ -566,7 +577,7 @@ export function V2Schedule({ cursor, onCursorChange, capacity: initialCapacity, 
             onMove={setCalPos}
             onFocus={() => setFront("calendar")}
             onClose={() => setShowMine(false)}
-          />
+          /></Suspense>
         )}
         {showSettings && (
           <ScheduleViewSettings

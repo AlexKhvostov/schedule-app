@@ -40,3 +40,7 @@
 @media (max-width: 720px) { .v2-sync-status { min-height: 32px; padding: 0 6px; font-size: 10px; } .v2-sync-notice { justify-content: space-between; }  }
 
 @media (max-width: 600px) { .v2-sync-status { min-width: 66px; justify-content: center; } }
+@media (max-width: 720px) {
+  .v2-sync-status.is-online { width: 32px; min-width: 32px; padding: 0; justify-content: center; }
+  .v2-sync-status.is-online > span { display: none; }
+}

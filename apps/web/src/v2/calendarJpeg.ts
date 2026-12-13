@@ -3,6 +3,7 @@ import type { ScheduleVariant } from "../data/slots";
 import type { ShiftRun } from "./myShifts";
 import { DEFAULT_WORK_HOURS, visibleWorkRuns, workHalfSlots, workHourSegments, workTrackProgress } from "../schedule/workHours";
 import { calendarHasBothKinds, calendarKindLetter, calendarLegendGroups } from "./calendarPresentation";
+import { calendarLanes, calendarLaneBand } from "./calendarLanes";
 
 const WIDTH = 680;
 const PAD = 12;
@@ -189,8 +190,9 @@ export async function downloadCalendarJpeg(opts: Opts) {
     ctx.textAlign = "left";
   }
 
-  const byDay = new Map<number, CalendarShiftRun[]>();
-  for (const run of runs) {
+  const laidOut = calendarLanes(runs);
+  const byDay = new Map<number, typeof laidOut>();
+  for (const run of laidOut) {
     const list = byDay.get(run.day) ?? [];
     list.push(run);
     byDay.set(run.day, list);
@@ -224,7 +226,9 @@ export async function downloadCalendarJpeg(opts: Opts) {
         const len = segment.span;
         const x = trackX + slotX(trackW, segment.visibleStart, visibleSlotCount);
         const w = Math.max(2, (trackW * len) / visibleSlotCount);
-        const cy = y + 3;
+        const band = calendarLaneBand(CHIP_H, run.lane, run.lanes);
+        const cy = y + 3 + band.top;
+        const chipH = band.height;
         const past = runPast(day.d, segment.end, today, nowAt);
         ctx.save();
         if (dimPast && past) {
@@ -232,11 +236,11 @@ export async function downloadCalendarJpeg(opts: Opts) {
           ctx.globalAlpha = 0.68;
         }
         ctx.fillStyle = mineTone(run.rawLimit);
-        roundRect(ctx, x, cy, w, CHIP_H, 2);
+        roundRect(ctx, x, cy, w, chipH, Math.min(2, chipH / 3));
         ctx.fill();
         if (len > 1) {
           ctx.beginPath();
-          roundRect(ctx, x, cy, w, CHIP_H, 2);
+          roundRect(ctx, x, cy, w, chipH, Math.min(2, chipH / 3));
           ctx.clip();
           ctx.strokeStyle = "#071014";
           ctx.lineWidth = 1;
@@ -245,18 +249,18 @@ export async function downloadCalendarJpeg(opts: Opts) {
             const tx = x + (w * i) / len;
             ctx.globalAlpha = dimPast && past ? 0.2 : 0.22;
             ctx.beginPath();
-            ctx.moveTo(tx + 0.5, cy + 2);
-            ctx.lineTo(tx + 0.5, cy + CHIP_H - 2);
+            ctx.moveTo(tx + 0.5, cy + Math.min(2, chipH / 4));
+            ctx.lineTo(tx + 0.5, cy + chipH - Math.min(2, chipH / 4));
             ctx.stroke();
           }
         }
         ctx.restore();
         ctx.save();
         ctx.fillStyle = paint.text;
-        ctx.font = variantFont(run.variant, len <= 2 ? 8 : 10);
+        ctx.font = variantFont(run.variant, Math.min(len <= 2 ? 8 : 10, chipH));
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        if (showKindLetters) ctx.fillText(calendarKindLetter(run.variant), x + w / 2, cy + CHIP_H / 2);
+        if (showKindLetters) ctx.fillText(calendarKindLetter(run.variant), x + w / 2, cy + chipH / 2);
         ctx.restore();
         ctx.textAlign = "left";
         ctx.textBaseline = "top";

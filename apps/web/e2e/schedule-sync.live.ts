@@ -155,3 +155,27 @@ test("admin safety setting validates interval, saves with expected values and re
   expect(saves).toEqual([{ p_enabled: true, p_minutes: 3, p_expected_enabled: false, p_expected_minutes: 5 }]);
   expect(state.configuration.settings.sync_fallback_enabled).toBe(false);
 });
+
+
+test("pending plan clear resumes automatically after reload and reuses its operation", async ({page}) => {
+ const state=await fixture(page);
+ await page.route("**/rpc/load_schedule_plan",route=>route.fulfill({json:{type:route.request().postDataJSON().p_type,revision:0,entries:[]}}));
+ const pending={owner:"member-0",state:{month:"2026-12",count:2,token:"immutable-own-rows"},operationId:"bd300215-fbaa-401e-974a-735f6dc3ff5a"};
+ const calls: unknown[]=[];
+ await page.route("**/rpc/clear_plan_month",route=>{calls.push(route.request().postDataJSON());return route.fulfill(calls.length===1?{status:503,json:{message:"lost response"}}:{json:2});});
+ await page.evaluate(value=>sessionStorage.setItem("redparty.template.clear.pending.v1",JSON.stringify(value)),pending);
+ await page.reload();
+ const dialog=page.getByRole("dialog",{name:"В расписании уже есть ваши метки",exact:true});
+ await expect(dialog).toBeVisible();await expect(dialog.getByRole("alert")).toContainText("Результат удаления пока неизвестен");
+ await expect(page.getByRole("tab",{name:"Факт",exact:true})).toBeDisabled();
+ expect(calls).toHaveLength(0);expect(state.writes).toHaveLength(0);
+ await dialog.getByRole("button",{name:"Проверить удаление",exact:true}).click();
+ await expect(dialog.getByRole("button",{name:"Проверить удаление",exact:true})).toBeEnabled();
+ await expect(dialog.getByRole("alert")).toContainText("Результат удаления пока неизвестен");
+ expect(await page.evaluate(()=>JSON.parse(sessionStorage.getItem("redparty.template.clear.pending.v1")!).operationId)).toBe(pending.operationId);
+ await dialog.getByRole("button",{name:"Проверить удаление",exact:true}).click();
+ await expect(dialog).toHaveCount(0);
+ expect(await page.evaluate(()=>sessionStorage.getItem("redparty.template.clear.pending.v1"))).toBeNull();
+ expect(calls).toEqual(Array(2).fill({p_month:"2026-12-01",p_token:pending.state.token,p_operation_id:pending.operationId}));
+ expect(state.writes).toHaveLength(0);
+});

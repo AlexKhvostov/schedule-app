@@ -4,8 +4,41 @@ import { emptyMonth, type Occupancy } from "./plan";
 const KEY = "v2-demo-schedule-v1";
 
 type SavedCell = [dayIndex: number, half: number, seats: (Mark | null)[]];
-type SavedGrid = { days: number; cells: SavedCell[] };
+type SavedGrid = { days: number; cells: SavedCell[]; receipts?: Record<string, { hash: string; added: number }> };
 type DemoScheduleStore = Record<string, SavedGrid>;
+export const demoScheduleEvent = "redparty:demo-schedule";
+export function demoScheduleToken() { return storage()?.getItem(KEY) ?? ""; }
+
+/** Commit all pairs and the receipt together, without intermediate saved states. */
+export function commitDemoTemplate(year: number, monthIndex: number, grids: Record<string, Occupancy>,
+  token: string, operationId: string, hash: string, added: number) {
+  const target = storage();
+  if (!target) throw new Error("storage-unavailable");
+  const store = readStore(), receipts = store._templateOperations?.receipts ?? {};
+  if (receipts[operationId]) {
+    if (receipts[operationId].hash !== hash) throw new Error("schedule-conflict");
+    return receipts[operationId].added;
+  }
+  if (demoScheduleToken() !== token) throw new Error("schedule-conflict");
+  for (const [key, grid] of Object.entries(grids)) {
+    const [variant, limit] = key.split(":");
+    if (variant !== "nitro" && variant !== "regular") throw new Error("invalid-plan");
+    store[gridKey(year, monthIndex, variant, limit)] = pack(grid);
+  }
+  store._templateOperations = { days: 0, cells: [], receipts: { ...receipts, [operationId]: { hash, added } } };
+  target.setItem(KEY, JSON.stringify(store));
+  window.dispatchEvent(new Event(demoScheduleEvent));
+  return added;
+}
+export function demoTemplateReceipt(operationId: string, hash: string) {
+  const receipt = readStore()._templateOperations?.receipts?.[operationId];
+  if (receipt && receipt.hash !== hash) throw new Error("schedule-conflict");
+  return receipt?.added;
+}
+export async function withDemoScheduleLock<T>(work: () => Promise<T> | T): Promise<T> {
+  if (typeof navigator !== "undefined" && navigator.locks) return navigator.locks.request("redparty-demo-schedule", work);
+  return work();
+}
 
 function storage() {
   return typeof localStorage === "undefined" ? null : localStorage;
@@ -74,6 +107,7 @@ export function saveDemoSchedule(
     const current = readStore();
     current[gridKey(year, monthIndex, variant, limit)] = pack(grid);
     target.setItem(KEY, JSON.stringify(current));
+    window.dispatchEvent(new Event(demoScheduleEvent));
   } catch {
     // Demo persistence is best-effort: a full/disabled browser store must not break the schedule.
   }
