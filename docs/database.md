@@ -477,4 +477,4 @@ save_distance_dump сохраняет факты без привязки к те
 
 ## 13 декабря2026 — календарные планы
 
-Добавлены миграции schedule_plans и parallel_schedule_plans: закрытые personal_plans, plan_previews, plan_receipts, plan_clear_receipts в schedule_private; серверные load/save/preview/apply/clear и восстановление квитанций. Прямого клиентского доступа к таблицам нет. Один apply/clear — одна транзакция; повторы не добавляют/не удаляют повторно. JSONB плана допускает перекрытие разных пар, но не одной пары. [Полный контракт и блокировки](schedule-plans.md), [статус установки](calendar-plans-release.md).
+После полного CI применены миграции 20261213022817_schedule_plans и 20261213022824_parallel_schedule_plans: закрытые personal_plans, plan_previews, plan_receipts, plan_clear_receipts в schedule_private; серверные load/save/preview/apply/clear и восстановление квитанций. Прямого клиентского доступа к таблицам нет. Один apply/clear — одна транзакция; повторы не добавляют/не удаляют повторно. JSONB плана допускает перекрытие разных пар, но не одной пары. [Полный контракт и блокировки](schedule-plans.md), [статус установки](calendar-plans-release.md).
