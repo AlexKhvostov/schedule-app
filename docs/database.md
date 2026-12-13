@@ -482,4 +482,4 @@ save_distance_dump сохраняет факты без привязки к те
 
 ## 13 декабря 2026 — ожидание записи плана
 
-Подготовлена отдельная миграция 20261213130000_plan_write_timeout: ALTER FUNCTION SET statement_timeout=60s только для apply_schedule_plan и clear_plan_month. Ни строки, ни определения тел функций, ни ACL не меняются. SQL-контракт обновлён на 60s/3s. [Контракт и статус](schedule-plans.md).
+После полного CI49112627698 применена миграция 20261213132141_plan_write_timeout: ALTER FUNCTION SET statement_timeout=60s только для apply_schedule_plan и clear_plan_month. Ни строки, ни определения тел функций, ни ACL не меняются. SQL-контракт обновлён на 60s/3s. [Контракт и статус](schedule-plans.md).
