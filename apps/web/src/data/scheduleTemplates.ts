@@ -115,7 +115,7 @@ export async function applyPersonalPlan(preview: PlanPreview, operationId: strin
     try {
       response = await requestWithDeadline(async signal => await getSupabase()!.rpc("apply_schedule_plan", {
         p_preview_id: preview.id, p_operation_id: operationId,
-      }).abortSignal(signal), 20000);
+      }).abortSignal(signal), 55000);
     } catch {
       throw new Error("schedule-write-unknown");
     }
@@ -163,7 +163,7 @@ export async function clearPlanMonth(state: PlanMonthState, operationId: string,
     try {
       response = await requestWithDeadline(async signal => await getSupabase()!.rpc("clear_plan_month", {
         p_month: `${state.month}-01`, p_token: state.token, p_operation_id: operationId,
-      }).abortSignal(signal), 20000);
+      }).abortSignal(signal), 55000);
     } catch { throw new Error("schedule-write-unknown"); }
     const { data, error, status } = response;
     if (error && (status === 0 || status >= 500 || status === 408 || recovering && [401, 403].includes(status))) throw new Error("schedule-write-unknown");

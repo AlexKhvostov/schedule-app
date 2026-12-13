@@ -156,7 +156,39 @@ test("two real sessions reconcile place, range, replacement, delete, directory a
     const disabled = await clients[0].rpc("save_schedule_sync", { p_enabled: false, p_minutes: 5, p_expected_enabled: true, p_expected_minutes: 5 });
     if (disabled.error) throw disabled.error;
     await write([], [{ half: 21 }]); await expect(slot(21)).not.toHaveClass(/is-on/);
+
+    // A real ordinary-player RPC must survive the hosted 8s role timeout.
+    // A bounded local trigger simulates a large transaction without thousands of fixtures.
+    const target = sql("select schedule_private.plan_target_month()::text;");
+    sql(`delete from occupancy where member_id='${memberIds[1]}' and date_trunc('month',slot_date)::date='${target}';
+      create function schedule_private.test_slow_plan() returns trigger language plpgsql as $$begin
+        if auth.uid()='${accounts[1]}'::uuid then perform pg_sleep(9); end if; return null; end$$;
+      create trigger test_slow_plan_insert after insert on occupancy for each statement execute function schedule_private.test_slow_plan();
+      create trigger test_slow_plan_delete after delete on occupancy for each statement execute function schedule_private.test_slow_plan();`);
+    const plan = await clients[1].rpc("save_schedule_plan", {p_type:"month",p_revision:0,p_entries:[
+      {day:10,start:20,end:24,variant:"nitro",limit:"50",tables:2},
+      {day:10,start:20,end:24,variant:"nitro",limit:"100",tables:3},
+    ]});
+    if(plan.error) throw plan.error;
+    const preview = await clients[1].rpc("preview_schedule_plan", {p_type:"month",p_revision:plan.data.revision,p_month:target,p_method:"free",p_pairs:["nitro:50","nitro:100"]});
+    if(preview.error) throw preview.error;
+    const operation = randomUUID();
+    const applied = await clients[1].rpc("apply_schedule_plan", {p_preview_id:preview.data.id,p_operation_id:operation});
+    if(applied.error) throw applied.error;
+    expect(applied.data).toBe(8);
+    const replay = await clients[1].rpc("apply_schedule_plan", {p_preview_id:preview.data.id,p_operation_id:operation});
+    expect(replay.error).toBeNull();expect(replay.data).toBe(8);
+    const own = await clients[1].rpc("load_plan_month_state", {p_month:target});
+    if(own.error) throw own.error;
+    const cleared = await clients[1].rpc("clear_plan_month", {p_month:target,p_token:own.data.token,p_operation_id:randomUUID()});
+    if(cleared.error) throw cleared.error;
+    expect(cleared.data).toBe(8);
+    expect(sql(`select count(*) from occupancy where member_id='${memberIds[1]}' and date_trunc('month',slot_date)::date='${target}';`)).toBe("0");
+
   } finally {
+    sql(`drop trigger if exists test_slow_plan_insert on occupancy;
+      drop trigger if exists test_slow_plan_delete on occupancy;
+      drop function if exists schedule_private.test_slow_plan();`);
     await Promise.all(contexts.map((context) => context.close()));
     // Local fixture cleanup only; never runs against a hosted endpoint.
     // Removing the fixture administrator nulls schedule_settings.updated_by. Its audit guard

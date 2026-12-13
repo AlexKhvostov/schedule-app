@@ -87,7 +87,7 @@ end $$;
 -- Explicit clear is independent of apply: never delete on preview/confirmation.
 -- The own-row token protects against deleting edits made since the dialog opened.
 create function public.clear_plan_month(p_month date,p_token text,p_operation_id uuid) returns integer
-language plpgsql security definer set search_path='' set lock_timeout='3s' as $$
+language plpgsql security definer set search_path='' set lock_timeout='3s' set statement_timeout='45s' as $$
 declare actor uuid := public.current_member_id(); receipt schedule_private.plan_clear_receipts%rowtype; affected integer;
 begin
   if auth.uid() is null or actor is null then raise insufficient_privilege using message='plan-forbidden'; end if;
@@ -282,7 +282,7 @@ begin
 end $$;
 
 create function public.apply_schedule_plan(p_preview_id uuid,p_operation_id uuid) returns integer
-language plpgsql security definer set search_path=public,pg_temp set lock_timeout='3s' as $$
+language plpgsql security definer set search_path=public,pg_temp set lock_timeout='3s' set statement_timeout='45s' as $$
 declare actor uuid := public.current_member_id(); receipt schedule_private.plan_receipts%rowtype;
   saved schedule_private.plan_previews%rowtype; current_preview jsonb; plan jsonb; target_month date; affected integer;
 begin

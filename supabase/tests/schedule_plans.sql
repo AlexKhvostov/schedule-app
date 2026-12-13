@@ -3,6 +3,8 @@ begin;
 -- The production clock is server-owned. Freeze only the private boundary helper
 -- inside this rolled-back test transaction, never through a client parameter.
 do $$begin
+ if not (select proconfig @> array['statement_timeout=45s','lock_timeout=3s'] from pg_proc where oid='public.apply_schedule_plan(uuid,uuid)'::regprocedure)
+   or not (select proconfig @> array['statement_timeout=45s','lock_timeout=3s'] from pg_proc where oid='public.clear_plan_month(date,text,uuid)'::regprocedure) then raise exception 'bulk plan deadline contract'; end if;
  if schedule_private.plan_target_month()<>(date_trunc('month',timezone('Europe/Madrid',clock_timestamp()))+interval '1 month')::date then raise exception 'server CET month boundary'; end if;
 end $$;
 create or replace function schedule_private.plan_target_month() returns date language sql volatile set search_path='' as $$select date '2032-02-01'$$;
