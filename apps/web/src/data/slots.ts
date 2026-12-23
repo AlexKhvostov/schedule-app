@@ -248,7 +248,7 @@ async function loadMonthGridsLegacy(
   if (!memberIds.length) return { grids };
   const [{ data: people, error: peopleErr }, { data: idents, error: identErr }, roomNicks] = await Promise.all([
     db.from("members").select("id, mark_tag, mark_bg, mark_fg, tables, grid_priority, vip_nitro, vip_regular").in("id", memberIds),
-    db.from("identities").select("member_id, provider_uid, username, display_name, guild_nick, avatar_url").in("member_id", memberIds),
+    db.from("identities").select("member_id, provider_uid, username, display_name, guild_nick, avatar_url").eq("provider", "discord").in("member_id", memberIds),
     loadRoomNicks(memberIds),
   ]);
   if (peopleErr) return { grids, error: peopleErr.message };
@@ -273,6 +273,7 @@ async function loadMonthGridsLegacy(
       fg: person.mark_fg,
       tables: clampTables(person.tables),
       memberId: person.id,
+      discordId: ident?.provider_uid || undefined,
       avatarUrl: snap?.avatar_url || ident?.avatar_url || "",
       username: snap?.username || ident?.username || "",
       globalName: snap?.global_name || ident?.display_name || "",

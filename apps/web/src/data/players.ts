@@ -6,6 +6,7 @@ import { isLiveData } from "./config";
 
 export type SchedulePlayer = {
   id: string;
+  discordId?: string;
   nick: string;
   publicCode: string;
   roomNick: string;
@@ -23,6 +24,7 @@ export type SchedulePlayer = {
 
 export type DirectoryRow = {
   member_id: string;
+  provider_uid?: string | null;
   public_code: string;
   mark_tag: string | null;
   mark_bg: string | null;
@@ -52,6 +54,7 @@ export function markFromPlayer(row: SchedulePlayer): Mark {
     fg: row.markFg,
     tables: row.tables,
     memberId: row.id,
+    discordId: row.discordId,
     avatarUrl: row.avatarUrl,
     username: row.username,
     globalName: row.globalName,
@@ -74,6 +77,7 @@ function nickOf(row: DirectoryRow) {
 function playerOf(row: DirectoryRow): SchedulePlayer {
   return {
     id: row.member_id,
+    discordId: row.provider_uid || undefined,
     nick: nickOf(row),
     publicCode: row.public_code,
     roomNick: row.room_nick ?? "",
@@ -118,6 +122,7 @@ function demoPlayers(): SchedulePlayer[] {
     .filter((row) => row.status === "active" && row.appAccess)
     .map((row) => ({
       id: row.id,
+      discordId: row.discordId,
       nick: row.discordDisplay || row.discord,
       publicCode: row.room,
       roomNick: row.room,
@@ -157,6 +162,7 @@ function demoLimitMarks(variant: "nitro" | "regular", limits: string[]): Mark[] 
       fg: row.mark.fg || MARK_FG_DEFAULT,
       tables: Math.min(30, Math.max(1, row.tables ?? 11)),
       memberId: row.id,
+      discordId: row.discordId,
       avatarUrl: row.avatar || "",
       username: row.discord || "",
       globalName: row.discordDisplay || row.discord || "",

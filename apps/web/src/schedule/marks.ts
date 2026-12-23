@@ -6,6 +6,7 @@ export type Mark = {
   fg: string;
   tables: number;
   memberId?: string;
+  discordId?: string;
   avatarUrl?: string;
   username?: string;
   globalName?: string;

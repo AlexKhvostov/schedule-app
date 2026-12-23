@@ -26,6 +26,7 @@ describe("opt field presentation model", () => {
       { t: "AX", discord: "old", room: "OldRoom", bg: "#000", fg: "#fff", tables: 6, memberId: "member-1" },
       [{
         id: "member-1",
+        discordId: "406139198957944843",
         nick: "Server Alex",
         publicCode: "RP-1",
         roomNick: "PokerAlex",
@@ -42,6 +43,7 @@ describe("opt field presentation model", () => {
 
     expect(enriched).toMatchObject({
       discord: "Server Alex",
+      discordId: "406139198957944843",
       room: "PokerAlex",
       avatarUrl: "https://cdn.example/avatar.png",
       guildNick: "Server Alex",
@@ -65,6 +67,18 @@ describe("opt field presentation model", () => {
     }));
 
     expect(markWithPlayerIdentity(mark, players)).toBe(mark);
+  });
+
+  it("does not attach another Discord account to a missing member or an ambiguous public nickname", () => {
+    const mark = { t: "AX", discord: "Same Public Name", room: "", bg: "#000", fg: "#fff", tables: 6 };
+    const players = ["member-1", "member-2"].map((id, i) => ({
+      id, discordId: `12345678901234567${i}`, nick: mark.discord, publicCode: id, roomNick: "",
+      markTag: "AX", markBg: "#000", markFg: "#fff", tables: 6,
+    }));
+    expect(playerForMark(mark, players)).toBeUndefined();
+    const departed = { ...mark, memberId: "departed-member" };
+    expect(markWithPlayerIdentity(departed, players)).toBe(departed);
+    expect(playerForMark({ ...mark, memberId: "member-2" }, players)).toBe(players[1]);
   });
 
   it("finds the profile behind a slot and detects own marks hidden by working hours", () => {

@@ -1,0 +1,3 @@
+.v2-discord-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0; }
+.v2-discord-actions .v2-ctrl { display: inline-flex; align-items: center; gap: 5px; min-height: 24px; padding: 3px 7px; font-size: 11px; text-decoration: none; }
+.v2-discord-actions a:focus-visible { outline: 2px solid var(--ring, var(--foreground)); outline-offset: 2px; }

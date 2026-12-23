@@ -2,6 +2,7 @@ import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { formatHours, type RosterRow } from "../schedule/roster";
 import { PersonAvatar } from "./PersonAvatar";
+import { DiscordProfileActions } from "./DiscordProfileActions";
 import { ScheduleSlot } from "./ScheduleSlot";
 import { V2Float } from "./V2Float";
 import { PairLabel } from "./PairLabel";
@@ -68,6 +69,7 @@ export function V2UserCard({ row, givenName, monthLabel, limits, x, y, z, onMove
           <div><dt>{t("schedule.userServerNick")}</dt><dd>{guildNick}</dd></div>
           <div><dt>{t("schedule.userDiscordHandle")}</dt><dd>{username && `@${username}`}</dd></div>
         </dl>
+        <DiscordProfileActions discordId={row.mark.discordId} name={discord || username || row.mark.discord} />
         <section className="v2-user-section">
           <h4>{monthLabel}</h4>
           <dl className="v2-user-metrics">

@@ -11,6 +11,7 @@ export type OverwriteSlot = { date: string; half: number; level: number };
 export type OverwritePerson = {
   key: string;
   memberId?: string;
+  discordId?: string;
   tag: string;
   bg: string;
   fg: string;
@@ -91,18 +92,20 @@ export function displayNick(value?: string | null) {
 }
 
 export function playerForMark(mark: Mark, players: readonly SchedulePlayer[]) {
+  // A known member ID must never resolve to someone else with the same public nickname.
+  if (mark.memberId) return players.find(row => row.id === mark.memberId);
   const identity = [mark.guildNick, mark.globalName, mark.username, mark.discord]
     .map((value) => value?.trim().toLocaleLowerCase())
     .filter((value): value is string => Boolean(value));
   const byIdentity = identity.length
-    ? players.find((row) => [row.guildNick, row.globalName, row.username, row.nick]
+    ? players.filter((row) => [row.guildNick, row.globalName, row.username, row.nick]
       .some((value) => value?.trim() && identity.includes(value.trim().toLocaleLowerCase())))
-    : undefined;
+    : [];
+  if (byIdentity.length > 1) return undefined;
   const sameTag = mark.t.trim()
     ? players.filter((row) => row.markTag.trim().toLocaleUpperCase() === mark.t.trim().toLocaleUpperCase())
     : [];
-  return (mark.memberId ? players.find((row) => row.id === mark.memberId) : undefined)
-    ?? byIdentity
+  return byIdentity[0]
     ?? (sameTag.length === 1 ? sameTag[0] : undefined);
 }
 
@@ -112,6 +115,7 @@ export function markWithPlayerIdentity(mark: Mark, players: readonly SchedulePla
   return {
     ...mark,
     memberId: player.id,
+    discordId: player.discordId,
     avatarUrl: player.avatarUrl || mark.avatarUrl,
     discord: player.nick || mark.discord,
     room: player.roomNick || mark.room,
@@ -153,6 +157,7 @@ export function packOwner(mark: Mark): Omit<OverwritePerson, "slots"> {
   return {
     key: mark.memberId || mark.discord || mark.t || "mark",
     memberId: mark.memberId,
+    discordId: mark.discordId,
     tag: mark.t,
     bg: mark.bg,
     fg: mark.fg,

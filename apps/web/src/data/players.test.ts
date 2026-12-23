@@ -34,10 +34,10 @@ describe("checked roster directory", () => {
     expect(await loadLimitMarks("nitro", ["100"])).toEqual({ data: null, error: "not-configured" });
   });
   it("requests only the selected kind and limits and preserves their VIP values", async () => {
-    rpc.mockResolvedValue({ data: [{ member_id: "p1", public_code: "P1", vip_nitro: 3, vip_regular: 1, grid_priority: 99, avatar_url: "https://example.test/profile.png", discord_avatar_url: "https://cdn.discordapp.com/avatars/123/avatar.png", profile_name: "Profile Name" }], error: null });
+    rpc.mockResolvedValue({ data: [{ member_id: "p1", provider_uid: "406139198957944843", public_code: "P1", vip_nitro: 3, vip_regular: 1, grid_priority: 99, avatar_url: "https://example.test/profile.png", discord_avatar_url: "https://cdn.discordapp.com/avatars/123/avatar.png", profile_name: "Profile Name" }], error: null });
     const result = await loadLimitMarks("regular", ["50", "100"]);
     expect(rpc).toHaveBeenCalledWith("schedule_player_directory", { p_variant: "regular", p_limit_ids: ["50", "100"] });
     expect(result.error).toBeNull();
-    expect(result.data?.[0]).toMatchObject({ memberId: "p1", vipNitro: 3, vipRegular: 1, avatarUrl: "https://cdn.discordapp.com/avatars/123/avatar.png", profileName: "Profile Name" });
+    expect(result.data?.[0]).toMatchObject({ memberId: "p1", discordId: "406139198957944843", vipNitro: 3, vipRegular: 1, avatarUrl: "https://cdn.discordapp.com/avatars/123/avatar.png", profileName: "Profile Name" });
   });
 });

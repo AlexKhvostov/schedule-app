@@ -1,4 +1,10 @@
 {
+  "discordProfile": {
+    "profile": "Профиль Discord",
+    "web": "В браузере",
+    "browser": "Открыть профиль {{name}} в браузере (новая вкладка)",
+    "app": "Открыть профиль {{name}} в приложении Discord"
+  },
   "slotHistory": {
     "open": "История",
     "title": "История слота",

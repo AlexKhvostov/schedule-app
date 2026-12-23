@@ -1,4 +1,10 @@
 {
+  "discordProfile": {
+    "profile": "Discord profile",
+    "web": "In browser",
+    "browser": "Open {{name}}’s profile in the browser (new tab)",
+    "app": "Open {{name}}’s profile in the Discord app"
+  },
   "slotHistory": {
     "open": "History",
     "title": "Slot history",
